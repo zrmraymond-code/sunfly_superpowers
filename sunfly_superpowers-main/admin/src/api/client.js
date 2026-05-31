@@ -1,0 +1,26 @@
+import axios from 'axios';
+const client = axios.create({
+    baseURL: '/api',
+    timeout: 10000
+});
+client.interceptors.request.use((config) => {
+    const token = localStorage.getItem('admin_token');
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+});
+client.interceptors.response.use(
+    (res) => res.data,
+    (err) => {
+        if (err.response?.status === 401) {
+            window.location.href = '/login';
+        }
+        return Promise.reject(
+            err.response?.data || {
+                message: '网络错误'
+            }
+        );
+    }
+);
+export default client;

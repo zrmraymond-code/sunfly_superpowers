@@ -1,0 +1,167 @@
+<h2>核心流程设计</h2>
+<p class="subtitle">登录 · 发布审核 · 信息流推荐</p>
+
+<div class="section">
+  <h3>流程一：用户登录</h3>
+  <div class="mockup">
+    <div class="mockup-body">
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;padding:16px 0;">
+        <span style="background:var(--surface-hover);padding:8px 14px;border-radius:20px;">用户打开</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span style="background:var(--surface-hover);padding:8px 14px;border-radius:20px;">选微信/手机号</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span style="background:var(--surface-hover);padding:8px 14px;border-radius:20px;">微信OAuth 或 验证码</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span style="background:var(--accent-light);padding:8px 14px;border-radius:20px;border:1px solid var(--accent-color);">后端验证</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span style="background:var(--surface-hover);padding:8px 14px;border-radius:20px;">返回JWT</span>
+        <span style="color:var(--text-muted);">→</span>
+        <span style="background:var(--surface-hover);padding:8px 14px;border-radius:20px;">进入首页</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:8px;text-align:center;">
+        微信登录后如未绑定手机号，提示绑定 · unionid 关联实现 H5/小程序用户打通
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>流程二：内容发布 + 审核</h3>
+  <div class="mockup">
+    <div class="mockup-body">
+      <div style="display:flex;flex-direction:column;gap:10px;align-items:center;font-size:12px;padding:16px 0;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="background:var(--surface-hover);padding:8px 14px;border-radius:20px;">用户点击发布</span>
+          <span style="color:var(--text-muted);">→</span>
+          <span style="background:var(--surface-hover);padding:8px 14px;border-radius:20px;">进入编辑器</span>
+          <span style="color:var(--text-muted);">→</span>
+          <span style="background:var(--surface-hover);padding:8px 14px;border-radius:20px;">填写+上传</span>
+        </div>
+        <div style="color:var(--text-muted);font-size:20px;">↓</div>
+        <div style="background:var(--accent-light);padding:8px 14px;border-radius:20px;border:1px solid var(--accent-color);">提交审核 (status: pending)</div>
+        <div style="color:var(--text-muted);font-size:20px;">↓</div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;">
+          <div style="background:#f0fdf4;padding:10px 16px;border-radius:20px;border:1px solid #4ade80;text-align:center;">
+            <div style="font-weight:600;color:#16a34a;">✅ 审核通过</div>
+            <div style="font-size:10px;color:var(--text-muted);">status: published</div>
+            <div style="font-size:10px;color:var(--text-muted);">进入推荐池 · 通知作者</div>
+          </div>
+          <div style="background:#fef2f2;padding:10px 16px;border-radius:20px;border:1px solid #f87171;text-align:center;">
+            <div style="font-weight:600;color:#dc2626;">❌ 审核拒绝</div>
+            <div style="font-size:10px;color:var(--text-muted);">status: rejected</div>
+            <div style="font-size:10px;color:var(--text-muted);">附拒绝原因 · 通知作者修改</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>流程三：信息流推荐机制（V1 简化版）</h3>
+  <div class="mockup">
+    <div class="mockup-body">
+      <div style="font-size:12px;line-height:1.8;">
+        <div style="margin-bottom:12px;font-weight:600;">推荐因子（初期规则化，非 ML 模型）：</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);">▸</span> <strong>时间衰减</strong> — 新发布的内容获得更高的初始权重</div>
+          <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);">▸</span> <strong>互动热度</strong> — 点赞/收藏/评论数加权，互动越多曝光越高</div>
+          <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);">▸</span> <strong>认证作者加成</strong> — verified creator 的内容获得 1.5x 权重</div>
+          <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);">▸</span> <strong>用户标签偏好</strong> — 根据用户历史行为（浏览/点赞/收藏）匹配内容标签</div>
+          <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);">▸</span> <strong>去重</strong> — 已看过的内容不再出现</div>
+        </div>
+        <div style="margin-top:14px;padding:10px 14px;background:var(--surface-hover);border-radius:8px;font-size:11px;text-align:center;">
+          后端每次请求返回一页（20条），按综合得分排序 · 前端无限滚动加载
+          <br>V2 升级路径：引入协同过滤或内容 Embedding 相似度推荐
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>API 端点规划（核心）</h3>
+  <div class="mockup">
+    <div class="mockup-body">
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;">
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">POST</span>
+          <span>/api/auth/login/wechat</span>
+          <span style="color:var(--text-muted);">微信登录</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">POST</span>
+          <span>/api/auth/login/phone</span>
+          <span style="color:var(--text-muted);">手机号登录</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">GET</span>
+          <span>/api/feed</span>
+          <span style="color:var(--text-muted);">推荐信息流（分页）</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">GET</span>
+          <span>/api/contents/:id</span>
+          <span style="color:var(--text-muted);">内容详情</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">POST</span>
+          <span>/api/contents</span>
+          <span style="color:var(--text-muted);">提交内容</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">POST</span>
+          <span>/api/contents/:id/like</span>
+          <span style="color:var(--text-muted);">点赞/取消</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">POST</span>
+          <span>/api/contents/:id/bookmark</span>
+          <span style="color:var(--text-muted);">收藏/取消</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">GET</span>
+          <span>/api/contents/:id/comments</span>
+          <span style="color:var(--text-muted);">评论列表</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">POST</span>
+          <span>/api/contents/:id/comments</span>
+          <span style="color:var(--text-muted);">发表评论</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">GET</span>
+          <span>/api/users/:id</span>
+          <span style="color:var(--text-muted);">用户主页</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;border-bottom:1px solid var(--border-color);">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">GET</span>
+          <span>/api/admin/review</span>
+          <span style="color:var(--text-muted);">审核列表（管理后台）</span>
+        </div>
+        <div style="display:flex;gap:20px;padding:6px 0;">
+          <span style="font-weight:600;min-width:60px;color:var(--accent-color);">POST</span>
+          <span>/api/admin/review/:id</span>
+          <span style="color:var(--text-muted);">审核操作</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="ok" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>流程和 API 没问题</h3>
+      <p>设计确认完成，可以写文档了</p>
+    </div>
+  </div>
+  <div class="option" data-choice="tweak" onclick="toggleSelect(this)">
+    <div class="letter">△</div>
+    <div class="content">
+      <h3>需要调整</h3>
+      <p>有流程或接口要改</p>
+    </div>
+  </div>
+</div>

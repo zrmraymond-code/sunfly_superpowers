@@ -1,0 +1,106 @@
+<h2>页面结构与导航</h2>
+<p class="subtitle">H5 端核心页面 + 管理后台页面</p>
+
+<div class="section">
+  <h3>📱 H5 用户端（5 个主 Tab）</h3>
+  <div class="mockup">
+    <div class="mockup-body">
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
+
+        <div style="background:var(--accent-light);border-left:3px solid var(--accent-color);padding:12px 14px;border-radius:0 8px 8px 0;">
+          <div style="font-weight:700;">Tab 1 — 首页（推荐流）</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">纯推荐信息流，大图卡片无限下滑 · 每张卡片：封面图 + 标题 + 作者 + 热度</div>
+        </div>
+
+        <div style="background:var(--surface-hover);border-left:3px solid var(--border-color);padding:12px 14px;border-radius:0 8px 8px 0;">
+          <div style="font-weight:700;">Tab 2 — 发现（分类浏览）</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">标签分类入口（钓技/装备/钓点/物种/绑制） · 热门话题 · 搜索</div>
+        </div>
+
+        <div style="background:var(--surface-hover);border-left:3px solid var(--border-color);padding:12px 14px;border-radius:0 8px 8px 0;">
+          <div style="font-weight:700;">Tab 3 — 发布（+ 按钮）</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">中间突出的发布按钮 · 跳转编辑器（轻量/富文本切换）· 选择标签 · 提交审核</div>
+        </div>
+
+        <div style="background:var(--surface-hover);border-left:3px solid var(--border-color);padding:12px 14px;border-radius:0 8px 8px 0;">
+          <div style="font-weight:700;">Tab 4 — 消息（通知）</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">互动通知列表：点赞/评论/关注/审核结果 · 红点未读提示</div>
+        </div>
+
+        <div style="background:var(--surface-hover);border-left:3px solid var(--border-color);padding:12px 14px;border-radius:0 8px 8px 0;">
+          <div style="font-weight:700;">Tab 5 — 我的（个人中心）</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">头像+昵称 · 角色标识 · 我的发布 · 收藏 · 浏览历史 · 设置 · 申请认证</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>📄 关键子页面</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;">
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">📖 内容详情页</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">标题 · 作者信息 · 正文(视频) · 标签 · 点赞/收藏/评论/分享 · 推荐相关内容</div>
+    </div>
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">✏️ 发布编辑页</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">标题输入 · 轻量/富文本切换 · 图片视频上传 · 标签选择 · 提交审核</div>
+    </div>
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">👤 用户主页</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">头像 · 简介 · 认证标识 · 发布列表 · 收藏列表（他人可见）</div>
+    </div>
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">🔍 搜索页</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">关键词搜索 · 历史搜索 · 热门搜索标签</div>
+    </div>
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">🔐 登录页</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">微信一键授权 · 手机验证码登录 · 绑定手机号</div>
+    </div>
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">📋 审核状态页</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">我的投稿列表 · 审核中/已通过/已拒绝状态 · 拒绝原因展示</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>🖥️ 管理后台页面</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;">
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">📋 内容审核</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">待审列表 · 内容预览 · 通过/拒绝 · 拒绝原因填写 · 审核日志</div>
+    </div>
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">👥 用户管理</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">用户列表 · 角色变更 · 认证审核 · 封禁/解封</div>
+    </div>
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">📊 数据概览</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">内容量 · 用户量 · 互动数据 · 审核统计</div>
+    </div>
+    <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+      <div style="font-weight:600;">🏷️ 标签管理</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">标签增删改 · 排序 · 热门标签设置</div>
+    </div>
+  </div>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="ok" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>页面结构没问题</h3>
+      <p>继续看核心流程设计</p>
+    </div>
+  </div>
+  <div class="option" data-choice="tweak" onclick="toggleSelect(this)">
+    <div class="letter">△</div>
+    <div class="content">
+      <h3>需要调整</h3>
+      <p>有页面要增减或调整</p>
+    </div>
+  </div>
+</div>

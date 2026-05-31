@@ -1,0 +1,180 @@
+开始转换……
+小程序路径:  E:/Raymond/GITHUB/Sunfly
+搜索到414个文件(含目录)，耗时：7ms
+
+开始分析文件
+分析文件信息完成，共70组数据
+开始转换文件组为vue文件
+转换进度: 1 / 140   fileKey：project.config
+转换进度: 2 / 140   fileKey：project.private.config
+转换进度: 3 / 140   fileKey：sunfly_superpowers-main/.claude/settings.local
+转换进度: 4 / 140   fileKey：sunfly_superpowers-main/.vite/deps/package
+转换进度: 5 / 140   fileKey：sunfly_superpowers-main/.vite/deps/_metadata
+转换进度: 6 / 140   fileKey：sunfly_superpowers-main/admin/package-lock
+转换进度: 7 / 140   fileKey：sunfly_superpowers-main/admin/package
+转换进度: 8 / 140   fileKey：sunfly_superpowers-main/admin/src/api/admin
+转换进度: 9 / 140   fileKey：sunfly_superpowers-main/admin/src/api/client
+转换进度: 10 / 140   fileKey：sunfly_superpowers-main/admin/src/main
+转换进度: 11 / 140   fileKey：sunfly_superpowers-main/admin/src/router/index
+转换进度: 12 / 140   fileKey：sunfly_superpowers-main/admin/src/stores/auth
+转换进度: 13 / 140   fileKey：sunfly_superpowers-main/admin/vite.config
+转换进度: 14 / 140   fileKey：sunfly_superpowers-main/backend/package-lock
+转换进度: 15 / 140   fileKey：sunfly_superpowers-main/backend/package
+转换进度: 16 / 140   fileKey：sunfly_superpowers-main/backend/src/config
+转换进度: 17 / 140   fileKey：sunfly_superpowers-main/backend/src/db/connection
+转换进度: 18 / 140   fileKey：sunfly_superpowers-main/backend/src/db/schema
+转换进度: 19 / 140   fileKey：sunfly_superpowers-main/backend/src/db/seed
+转换进度: 20 / 140   fileKey：sunfly_superpowers-main/backend/src/db/seedFake
+转换进度: 21 / 140   fileKey：sunfly_superpowers-main/backend/src/index
+转换进度: 22 / 140   fileKey：sunfly_superpowers-main/backend/src/middleware/admin
+转换进度: 23 / 140   fileKey：sunfly_superpowers-main/backend/src/middleware/auth
+转换进度: 24 / 140   fileKey：sunfly_superpowers-main/backend/src/middleware/validate
+转换进度: 25 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/admin
+转换进度: 26 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/auth
+转换进度: 27 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/categories
+转换进度: 28 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/common
+转换进度: 29 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/community
+转换进度: 30 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/contents
+转换进度: 31 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/courses
+转换进度: 32 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/payment
+转换进度: 33 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/shop
+转换进度: 34 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/shopAdmin
+转换进度: 35 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/users
+转换进度: 36 / 140   fileKey：sunfly_superpowers-main/backend/src/services/auth
+转换进度: 37 / 140   fileKey：sunfly_superpowers-main/backend/src/services/categories
+转换进度: 38 / 140   fileKey：sunfly_superpowers-main/backend/src/services/community
+转换进度: 39 / 140   fileKey：sunfly_superpowers-main/backend/src/services/contents
+转换进度: 40 / 140   fileKey：sunfly_superpowers-main/backend/src/services/courses
+转换进度: 41 / 140   fileKey：sunfly_superpowers-main/backend/src/services/feed
+转换进度: 42 / 140   fileKey：sunfly_superpowers-main/backend/src/services/payment
+转换进度: 43 / 140   fileKey：sunfly_superpowers-main/backend/src/services/shop
+转换进度: 44 / 140   fileKey：sunfly_superpowers-main/backend/src/services/shopAdmin
+转换进度: 45 / 140   fileKey：sunfly_superpowers-main/backend/src/services/users
+转换进度: 46 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/constants
+转换进度: 47 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/jwt
+转换进度: 48 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/pagination
+转换进度: 49 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/response
+转换进度: 50 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/upload
+转换进度: 51 / 140   fileKey：sunfly_superpowers-main/frontend/package-lock
+转换进度: 52 / 140   fileKey：sunfly_superpowers-main/frontend/package
+转换进度: 53 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/auth
+转换进度: 54 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/categories
+转换进度: 55 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/client
+转换进度: 56 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/community
+转换进度: 57 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/contents
+转换进度: 58 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/courses
+转换进度: 59 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/shop
+转换进度: 60 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/shopAdmin
+转换进度: 61 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/users
+转换进度: 62 / 140   fileKey：sunfly_superpowers-main/frontend/src/composables/useInfiniteScroll
+转换进度: 63 / 140   fileKey：sunfly_superpowers-main/frontend/src/main
+转换进度: 64 / 140   fileKey：sunfly_superpowers-main/frontend/src/router/index
+转换进度: 65 / 140   fileKey：sunfly_superpowers-main/frontend/src/stores/auth
+转换进度: 66 / 140   fileKey：sunfly_superpowers-main/frontend/src/utils/format
+转换进度: 67 / 140   fileKey：sunfly_superpowers-main/frontend/src/utils/safeParse
+转换进度: 68 / 140   fileKey：sunfly_superpowers-main/frontend/src/utils/status
+转换进度: 69 / 140   fileKey：sunfly_superpowers-main/frontend/src/utils/toast
+转换进度: 70 / 140   fileKey：sunfly_superpowers-main/frontend/vite.config
+开始二次遍历及生成vue文件
+转换进度: 71 / 140   fileKey：project.config
+转换进度: 72 / 140   fileKey：project.private.config
+转换进度: 73 / 140   fileKey：sunfly_superpowers-main/.claude/settings.local
+转换进度: 74 / 140   fileKey：sunfly_superpowers-main/.vite/deps/package
+转换进度: 75 / 140   fileKey：sunfly_superpowers-main/.vite/deps/_metadata
+转换进度: 76 / 140   fileKey：sunfly_superpowers-main/admin/package-lock
+转换进度: 77 / 140   fileKey：sunfly_superpowers-main/admin/package
+转换进度: 78 / 140   fileKey：sunfly_superpowers-main/admin/src/api/admin
+转换进度: 79 / 140   fileKey：sunfly_superpowers-main/admin/src/api/client
+转换进度: 80 / 140   fileKey：sunfly_superpowers-main/admin/src/main
+转换进度: 81 / 140   fileKey：sunfly_superpowers-main/admin/src/router/index
+转换进度: 82 / 140   fileKey：sunfly_superpowers-main/admin/src/stores/auth
+转换进度: 83 / 140   fileKey：sunfly_superpowers-main/admin/vite.config
+转换进度: 84 / 140   fileKey：sunfly_superpowers-main/backend/package-lock
+转换进度: 85 / 140   fileKey：sunfly_superpowers-main/backend/package
+转换进度: 86 / 140   fileKey：sunfly_superpowers-main/backend/src/config
+转换进度: 87 / 140   fileKey：sunfly_superpowers-main/backend/src/db/connection
+转换进度: 88 / 140   fileKey：sunfly_superpowers-main/backend/src/db/schema
+转换进度: 89 / 140   fileKey：sunfly_superpowers-main/backend/src/db/seed
+转换进度: 90 / 140   fileKey：sunfly_superpowers-main/backend/src/db/seedFake
+转换进度: 91 / 140   fileKey：sunfly_superpowers-main/backend/src/index
+转换进度: 92 / 140   fileKey：sunfly_superpowers-main/backend/src/middleware/admin
+转换进度: 93 / 140   fileKey：sunfly_superpowers-main/backend/src/middleware/auth
+转换进度: 94 / 140   fileKey：sunfly_superpowers-main/backend/src/middleware/validate
+转换进度: 95 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/admin
+转换进度: 96 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/auth
+转换进度: 97 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/categories
+转换进度: 98 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/common
+转换进度: 99 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/community
+转换进度: 100 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/contents
+转换进度: 101 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/courses
+转换进度: 102 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/payment
+转换进度: 103 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/shop
+转换进度: 104 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/shopAdmin
+转换进度: 105 / 140   fileKey：sunfly_superpowers-main/backend/src/routes/users
+转换进度: 106 / 140   fileKey：sunfly_superpowers-main/backend/src/services/auth
+转换进度: 107 / 140   fileKey：sunfly_superpowers-main/backend/src/services/categories
+转换进度: 108 / 140   fileKey：sunfly_superpowers-main/backend/src/services/community
+转换进度: 109 / 140   fileKey：sunfly_superpowers-main/backend/src/services/contents
+转换进度: 110 / 140   fileKey：sunfly_superpowers-main/backend/src/services/courses
+转换进度: 111 / 140   fileKey：sunfly_superpowers-main/backend/src/services/feed
+转换进度: 112 / 140   fileKey：sunfly_superpowers-main/backend/src/services/payment
+转换进度: 113 / 140   fileKey：sunfly_superpowers-main/backend/src/services/shop
+转换进度: 114 / 140   fileKey：sunfly_superpowers-main/backend/src/services/shopAdmin
+转换进度: 115 / 140   fileKey：sunfly_superpowers-main/backend/src/services/users
+转换进度: 116 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/constants
+转换进度: 117 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/jwt
+转换进度: 118 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/pagination
+转换进度: 119 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/response
+转换进度: 120 / 140   fileKey：sunfly_superpowers-main/backend/src/utils/upload
+转换进度: 121 / 140   fileKey：sunfly_superpowers-main/frontend/package-lock
+转换进度: 122 / 140   fileKey：sunfly_superpowers-main/frontend/package
+转换进度: 123 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/auth
+转换进度: 124 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/categories
+转换进度: 125 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/client
+转换进度: 126 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/community
+转换进度: 127 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/contents
+转换进度: 128 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/courses
+转换进度: 129 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/shop
+转换进度: 130 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/shopAdmin
+转换进度: 131 / 140   fileKey：sunfly_superpowers-main/frontend/src/api/users
+转换进度: 132 / 140   fileKey：sunfly_superpowers-main/frontend/src/composables/useInfiniteScroll
+转换进度: 133 / 140   fileKey：sunfly_superpowers-main/frontend/src/main
+转换进度: 134 / 140   fileKey：sunfly_superpowers-main/frontend/src/router/index
+转换进度: 135 / 140   fileKey：sunfly_superpowers-main/frontend/src/stores/auth
+转换进度: 136 / 140   fileKey：sunfly_superpowers-main/frontend/src/utils/format
+转换进度: 137 / 140   fileKey：sunfly_superpowers-main/frontend/src/utils/safeParse
+转换进度: 138 / 140   fileKey：sunfly_superpowers-main/frontend/src/utils/status
+转换进度: 139 / 140   fileKey：sunfly_superpowers-main/frontend/src/utils/toast
+转换进度: 140 / 140   fileKey：sunfly_superpowers-main/frontend/vite.config
+write pages.json success!
+write manifest.json success!
+write main.js success!
+write package.json success!
+
+
+统计信息：
+
+Component数量: 0
+Page数量: 0
+支付api数量: 0
+登录api数量: 0
+chooseMedia数量: 0
+getLocation数量: 0
+getRelationNodes数量: 0
+<ad/>数量: 0
+<map/>数量: 0
+<video/>数量: 0
+Vant组件: ， 数量：0
+
+项目转换完成！
+用时: 7.331s
+工具版本：v2.2.6
+在该小程序项目的同级目录可以看到_uni结尾的项目，即是转换好的uniapp项目，相关日志在该目录里。
+
+使用说明：
+    1.因各种原因，本工具并非100%完美转换！部分语法仍需人工处理！
+    2.工具转换原理及说明文档参考：https://l4rz4zwpx7.k.topthink.com/@kmrvzg72lx/
+    3.如遇运行报错，请添加QQ群(五群：536178289)带图反馈或https://github.com/zhangdaren/miniprogram-to-uniapp提交Issue！
+    4.转换后请查阅_uni目录或_uni-cli目录里的 README.md 和 transform.log
+
+

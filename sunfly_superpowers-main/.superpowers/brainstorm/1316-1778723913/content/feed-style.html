@@ -1,0 +1,110 @@
+<h2>知识库信息流 — 三种呈现方式</h2>
+<p class="subtitle">飞钓知识库：图片+标题 → 内容详情页。哪种浏览体验更适合你的用户？</p>
+
+<div class="options" data-multiselect>
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>纯推荐流</h3>
+      <p>类似抖音/小红书，无限下滑，全屏沉浸，算法驱动推送</p>
+    </div>
+  </div>
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>分类+搜索</h3>
+      <p>类似知识库/Wiki，按栏目分类浏览，配合搜索精准找内容</p>
+    </div>
+  </div>
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>推荐+分类混合</h3>
+      <p>首页推荐流 + 顶部分类导航 + 搜索，类似知乎/B站结构</p>
+    </div>
+  </div>
+</div>
+
+<hr style="margin: 32px 0; border-color: var(--border-color);">
+
+<h3>首页布局对比</h3>
+
+<div class="split">
+  <div class="mockup">
+    <div class="mockup-header">A — 纯推荐流</div>
+    <div class="mockup-body">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="background:var(--surface-hover);border-radius:12px;padding:16px;">
+          <div style="height:160px;background:var(--border-color);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);">封面大图</div>
+          <div style="margin-top:10px;font-weight:600;">溪流飞钓入门指南</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">🐟 钓友老张 · 3.2k 浏览</div>
+        </div>
+        <div style="background:var(--surface-hover);border-radius:12px;padding:16px;">
+          <div style="height:160px;background:var(--border-color);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);">封面大图</div>
+          <div style="margin-top:10px;font-weight:600;">鄱阳湖钓点实测分享</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">📍 江西 · 2.1k 浏览</div>
+        </div>
+        <div style="text-align:center;color:var(--text-muted);font-size:12px;padding:8px;">↓ 继续下滑，无限加载 ↓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">B — 分类+搜索</div>
+    <div class="mockup-body">
+      <div style="margin-bottom:12px;">
+        <div style="height:36px;background:var(--surface-hover);border-radius:8px;display:flex;align-items:center;padding:0 12px;color:var(--text-muted);font-size:13px;">🔍 搜索钓技、装备、钓点...</div>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;">
+        <span style="background:var(--accent-color);color:#fff;padding:4px 10px;border-radius:12px;font-size:11px;">全部</span>
+        <span style="background:var(--surface-hover);padding:4px 10px;border-radius:12px;font-size:11px;">钓技</span>
+        <span style="background:var(--surface-hover);padding:4px 10px;border-radius:12px;font-size:11px;">装备</span>
+        <span style="background:var(--surface-hover);padding:4px 10px;border-radius:12px;font-size:11px;">钓点</span>
+        <span style="background:var(--surface-hover);padding:4px 10px;border-radius:12px;font-size:11px;">物种</span>
+        <span style="background:var(--surface-hover);padding:4px 10px;border-radius:12px;font-size:11px;">绑制</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:10px;padding:10px;background:var(--surface-hover);border-radius:8px;">
+          <div style="width:80px;height:60px;background:var(--border-color);border-radius:6px;flex-shrink:0;"></div>
+          <div><div style="font-weight:600;font-size:13px;">飞钓轮选购指南</div><div style="font-size:11px;color:var(--text-muted);">装备 · 1.5k 浏览</div></div>
+        </div>
+        <div style="display:flex;gap:10px;padding:10px;background:var(--surface-hover);border-radius:8px;">
+          <div style="width:80px;height:60px;background:var(--border-color);border-radius:6px;flex-shrink:0;"></div>
+          <div><div style="font-weight:600;font-size:13px;">如何选飞钓线</div><div style="font-size:11px;color:var(--text-muted);">装备 · 980 浏览</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mockup" style="margin-top:24px;">
+  <div class="mockup-header">C — 推荐+分类混合（推荐主推 C）</div>
+  <div class="mockup-body">
+    <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+      <span style="background:var(--accent-color);color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;">推荐</span>
+      <span style="background:var(--surface-hover);padding:4px 12px;border-radius:12px;font-size:12px;">钓技</span>
+      <span style="background:var(--surface-hover);padding:4px 12px;border-radius:12px;font-size:12px;">装备</span>
+      <span style="background:var(--surface-hover);padding:4px 12px;border-radius:12px;font-size:12px;">钓点</span>
+      <span style="background:var(--surface-hover);padding:4px 12px;border-radius:12px;font-size:12px;">物种</span>
+      <span style="background:var(--surface-hover);padding:4px 12px;border-radius:12px;font-size:12px;">更多</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="background:var(--surface-hover);border-radius:10px;overflow:hidden;">
+        <div style="height:100px;background:var(--border-color);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);">封面图</div>
+        <div style="padding:8px;"><div style="font-weight:600;font-size:12px;">飞钓入门完全指南</div><div style="font-size:10px;color:var(--text-muted);">钓友小明 · 4.2k</div></div>
+      </div>
+      <div style="background:var(--surface-hover);border-radius:10px;overflow:hidden;">
+        <div style="height:100px;background:var(--border-color);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);">封面图</div>
+        <div style="padding:8px;"><div style="font-weight:600;font-size:12px;">千岛湖飞钓实战</div><div style="font-size:10px;color:var(--text-muted);">大鱼终结者 · 3.1k</div></div>
+      </div>
+      <div style="background:var(--surface-hover);border-radius:10px;overflow:hidden;">
+        <div style="height:100px;background:var(--border-color);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);">封面图</div>
+        <div style="padding:8px;"><div style="font-weight:600;font-size:12px;">毛钩绑制教程</div><div style="font-size:10px;color:var(--text-muted);">手艺人老李 · 2.8k</div></div>
+      </div>
+      <div style="background:var(--surface-hover);border-radius:10px;overflow:hidden;">
+        <div style="height:100px;background:var(--border-color);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);">封面图</div>
+        <div style="padding:8px;"><div style="font-weight:600;font-size:12px;">春季飞钓装备清单</div><div style="font-size:10px;color:var(--text-muted);">装备控 · 2.3k</div></div>
+      </div>
+    </div>
+  </div>
+</div>

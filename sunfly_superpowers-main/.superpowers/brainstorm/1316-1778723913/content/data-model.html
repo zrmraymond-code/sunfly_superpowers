@@ -1,0 +1,104 @@
+<h2>数据模型设计</h2>
+<p class="subtitle">用户系统 + 知识库核心表结构</p>
+
+<div class="section">
+  <h3>实体关系总览</h3>
+  <div class="mockup">
+    <div class="mockup-body">
+      <div style="display:flex;flex-direction:column;gap:18px;font-size:13px;">
+
+        <!-- users -->
+        <div style="background:var(--accent-light);border:1px solid var(--accent-color);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;margin-bottom:8px;">👤 users（用户表）</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 20px;font-size:11px;font-family:monospace;">
+            <span>id</span> <span>wechat_unionid</span> <span>phone</span> <span>nickname</span>
+            <span>avatar</span> <span>role: user | creator | admin</span>
+            <span>bio</span> <span>verified_at</span> <span>created_at</span> <span>updated_at</span>
+          </div>
+        </div>
+
+        <div style="text-align:center;font-size:11px;color:var(--text-muted);">↓ 一对多 ↓</div>
+
+        <!-- contents -->
+        <div style="background:var(--accent-light);border:1px solid var(--accent-color);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;margin-bottom:8px;">📄 contents（内容表）</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 20px;font-size:11px;font-family:monospace;">
+            <span>id</span> <span>user_id → users</span> <span>title</span> <span>body (JSON)</span>
+            <span>type: article | video</span> <span>cover_image</span> <span>video_url</span>
+            <span>status: draft | pending | published | rejected</span>
+            <span>reviewed_by → users</span> <span>reviewed_at</span>
+            <span>view_count</span> <span>like_count</span> <span>bookmark_count</span>
+            <span>comment_count</span> <span>created_at</span> <span>updated_at</span>
+          </div>
+        </div>
+
+        <div style="text-align:center;font-size:11px;color:var(--text-muted);">↓ 一对多 ↓</div>
+
+        <!-- interactions -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+            <div style="font-weight:600;font-size:12px;">❤️ likes</div>
+            <div style="font-size:10px;font-family:monospace;color:var(--text-muted);margin-top:4px;">id · user_id · content_id · created_at</div>
+          </div>
+          <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+            <div style="font-weight:600;font-size:12px;">🔖 bookmarks</div>
+            <div style="font-size:10px;font-family:monospace;color:var(--text-muted);margin-top:4px;">id · user_id · content_id · created_at</div>
+          </div>
+          <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+            <div style="font-weight:600;font-size:12px;">💬 comments</div>
+            <div style="font-size:10px;font-family:monospace;color:var(--text-muted);margin-top:4px;">id · user_id · content_id · parent_id · body · created_at</div>
+          </div>
+        </div>
+
+        <div style="text-align:center;font-size:11px;color:var(--text-muted);">辅助表</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+            <div style="font-weight:600;font-size:12px;">🏷️ tags</div>
+            <div style="font-size:10px;font-family:monospace;color:var(--text-muted);margin-top:4px;">id · name · created_at</div>
+          </div>
+          <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+            <div style="font-weight:600;font-size:12px;">📎 content_tags</div>
+            <div style="font-size:10px;font-family:monospace;color:var(--text-muted);margin-top:4px;">content_id · tag_id</div>
+          </div>
+          <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+            <div style="font-weight:600;font-size:12px;">🔔 notifications</div>
+            <div style="font-size:10px;font-family:monospace;color:var(--text-muted);margin-top:4px;">id · user_id · type · content_id · from_user_id · is_read · created_at</div>
+          </div>
+          <div style="background:var(--surface-hover);border-radius:8px;padding:12px;">
+            <div style="font-weight:600;font-size:12px;">📝 review_logs</div>
+            <div style="font-size:10px;font-family:monospace;color:var(--text-muted);margin-top:4px;">id · content_id · reviewer_id · action · reason · created_at</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>关键设计点</h3>
+  <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> <strong>body 存 JSON</strong> — 兼容轻量发布和富文本，结构统一，便于扩展</div>
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> <strong>计数器字段</strong> — like_count / comment_count 冗余存储避免频繁 COUNT 查询</div>
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> <strong>wechat_unionid</strong> — 同一微信开放平台账号下，H5 和小程序的用户打通</div>
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> <strong>content_tags 多对多</strong> — 一篇文章可打多个标签，用于推荐算法的基础信号</div>
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> <strong>独立部署 + 备份</strong> — SQLite 数据库文件和文件存储独立部署，定期备份机制</div>
+  </div>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="ok" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>数据模型没问题</h3>
+      <p>继续看页面结构</p>
+    </div>
+  </div>
+  <div class="option" data-choice="tweak" onclick="toggleSelect(this)">
+    <div class="letter">△</div>
+    <div class="content">
+      <h3>需要调整</h3>
+      <p>有字段或表要增删改</p>
+    </div>
+  </div>
+</div>

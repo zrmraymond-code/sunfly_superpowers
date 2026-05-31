@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Sunfly 数据库 ER 图 (ECharts)</title>
+<script src="../frontend/node_modules/echarts/dist/echarts.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"PingFang SC","Noto Sans SC",sans-serif;background:#EEF2F0}
+#chart{width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<div id="chart"></div>
+<script>
+const chart = echarts.init(document.getElementById('chart'));
+
+const GREEN='#1F6461', GOLD='#FFBF51', GRAY='#6B7B78', WHITE='#FAFBFA', DARK='#164845';
+
+const nodes = [
+  // === CORE ===
+  {id:'users', name:'会员\nusers', symbolSize:55, itemStyle:{color:GREEN}, category:0,
+    tooltip:{formatter:'<b>会员 (users)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'nickname — 昵称<br/>'
+      +'avatar — 头像URL<br/>'
+      +'<span style="color:#FF8F00">UQ</span> phone — 手机号<br/>'
+      +'<span style="color:#FF8F00">UQ</span> wechat_unionid — 微信unionid<br/>'
+      +'wechat_id — 微信号<br/>'
+      +'email — 邮箱<br/>'
+      +'real_name — 真实姓名<br/>'
+      +'password — 密码<br/>'
+      +'role — creator|shop_admin|admin<br/>'
+      +'<b>level — 段位 beginner|amateur|semi_pro|pro|master</b><br/>'
+      +'<b>points — 积分</b><br/>'
+      +'city — 城市<br/>'
+      +'<b>expertise — 擅长鱼种 [fish_id,...]</b><br/>'
+      +'<b>↳ 鱼种关系 → user_fish 表</b><br/>'
+      +'certified_guide — 认证导钓 0/1<br/>'
+      +'bio — 简介<br/>'
+      +'bio_detail — 详细介绍'}},
+  {id:'fish', name:'鱼\ncategories', symbolSize:50, itemStyle:{color:GREEN}, category:0,
+    tooltip:{formatter:'<b>鱼 (categories · type=fish)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'<span style="color:#1F6461">FK</span> parent_id — 父分类(NULL=一级)<br/>'
+      +'name — 鱼种名称<br/>'
+      +'cover_image — 封面图<br/>'
+      +'description — 描述<br/>'
+      +'<b>habits — 习性</b><br/>'
+      +'<b>region — 分布地域</b><br/>'
+      +'<b>season — 最佳季节</b><br/>'
+      +'<b>water_type — 水域类型</b><br/>'
+      +'<b>difficulty — 难度 1-3</b><br/>'
+      +'type — fish<br/>'
+      +'sort_order — 排序'}},
+  {id:'fly', name:'鱼饵\ncontents', symbolSize:55, itemStyle:{color:GREEN}, category:0,
+    tooltip:{formatter:'<b>鱼饵 (contents · 含图文+视频)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'<span style="color:#1F6461">FK</span> user_id — 作者<br/>'
+      +'<span style="color:#1F6461">FK</span> category_id — 所属绑法分类<br/>'
+      +'title — 标题<br/>'
+      +'body — 内容 {html, text}<br/>'
+      +'<b>type — article | video</b><br/>'
+      +'cover_image — 封面图<br/>'
+      +'video_url — 视频地址<br/>'
+      +'status — draft|pending|published|rejected<br/>'
+      +'<b>difficulty — 绑制难度</b><br/>'
+      +'<b>style — 款式: 干式/湿式/若虫/带条</b><br/>'
+      +'<b>hook_size — 钩型 #10-#20</b><br/>'
+      +'material_list — 材料清单<br/>'
+      +'<b>is_tying_tutorial — 绑制教程 0/1</b><br/>'
+      +'view_count — 浏览 · like_count — 点赞<br/>'
+      +'comment_count — 评论 · bookmark_count — 收藏'}},
+  {id:'courses', name:'课程\ncourses', symbolSize:40, itemStyle:{color:GREEN}, category:0,
+    tooltip:{formatter:'<b>课程 (courses)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'title — 课程名称<br/>'
+      +'description — 课程简介<br/>'
+      +'cover_image — 封面图<br/>'
+      +'preview_url — 预览视频<br/>'
+      +'<b>video_url — 教学视频地址</b><br/>'
+      +'<b>video_description — 视频内容描述</b><br/>'
+      +'price — 价格 (0=免费)<br/>'
+      +'is_free — 免费 0/1<br/>'
+      +'author_nickname — 讲师<br/>'
+      +'chapters — 章节 [{title, duration}]<br/>'
+      +'enroll_count — 报名数'}},
+  {id:'tags', name:'标签\ntags', symbolSize:30, itemStyle:{color:GRAY}, category:2,
+    tooltip:{formatter:'<b>标签 (tags)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'<span style="color:#FF8F00">UQ</span> name — 标签名<br/>'
+      +'<br/><i>通过 content_tags(content_id+tag_id) 关联鱼饵</i>'}},
+
+  // === LINK ===
+  {id:'fish_flies', name:'鱼↔鱼饵\nfish_flies', symbolSize:42, itemStyle:{color:GOLD}, category:1,
+    tooltip:{formatter:'<b>鱼↔鱼饵 (fish_flies)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#1F6461">FK</span> fish_id — 鱼种<br/>'
+      +'<span style="color:#1F6461">FK</span> content_id — 鱼饵<br/>'
+      +'sort_order — 排序<br/>'
+      +'<i>UNIQUE(fish_id, content_id)</i>'}},
+  {id:'fly_videos', name:'鱼饵↔视频\nfly_videos', symbolSize:42, itemStyle:{color:GOLD}, category:1,
+    tooltip:{formatter:'<b>鱼饵↔视频 (fly_videos)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'<span style="color:#1F6461">FK</span> fly_id — 鱼饵ID<br/>'
+      +'<span style="color:#1F6461">FK</span> video_id — 视频内容ID<br/>'
+      +'<span style="color:#1F6461">FK</span> uploaded_by — 上传者<br/>'
+      +'<b>type — official | member</b><br/>'
+      +'sort_order — 排序'}},
+  {id:'catch_records', name:'⭐钓获记录\ncatch_records', symbolSize:50, itemStyle:{color:'#E9A008'}, category:1,
+    tooltip:{formatter:'<b>⭐ 钓获记录 — 三方联动核心</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'<span style="color:#1F6461">FK</span> user_id — 会员 → users<br/>'
+      +'<span style="color:#1F6461">FK</span> fish_id — 鱼种 → categories<br/>'
+      +'<span style="color:#1F6461">FK</span> fly_id — 用的饵 → contents<br/>'
+      +'<b>location — 钓点</b><br/>'
+      +'<b>weight — 重量</b><br/>'
+      +'<b>length — 长度</b><br/>'
+      +'weather — 天气<br/>'
+      +'notes — 备注<br/>'
+      +'images — 照片 JSON<br/>'
+      +'catch_date — 日期'}},
+  {id:'user_fish', name:'会员↔鱼\nuser_fish', symbolSize:38, itemStyle:{color:GOLD}, category:1,
+    tooltip:{formatter:'<b>会员↔鱼 (user_fish)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'<span style="color:#1F6461">FK</span> user_id — 会员<br/>'
+      +'<span style="color:#1F6461">FK</span> fish_id — 鱼种<br/>'
+      +'<b>type — target|caught|expert</b><br/>'
+      +'<i>UNIQUE(user_id, fish_id, type)</i>'}},
+  {id:'follows', name:'关注\nfollows', symbolSize:30, itemStyle:{color:GOLD}, category:1,
+    tooltip:{formatter:'<b>关注 (follows)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#1F6461">FK</span> follower_id — 关注者<br/>'
+      +'<span style="color:#1F6461">FK</span> following_id — 被关注者<br/>'
+      +'<i>UNIQUE(follower_id, following_id)</i>'}},
+  {id:'points_log', name:'积分流水\npoints_log', symbolSize:30, itemStyle:{color:GOLD}, category:1,
+    tooltip:{formatter:'<b>积分流水 (points_log)</b><hr style="margin:4px 0"/>'
+      +'<span style="color:#E9A008">PK</span> id — 主键<br/>'
+      +'<span style="color:#1F6461">FK</span> user_id — 会员<br/>'
+      +'<b>points — 变动量(+/-)</b><br/>'
+      +'<b>reason — 原因</b><br/>'
+      +'ref_id — 关联ID'}},
+
+  // === BIZ ===
+  {id:'likes', name:'点赞\nlikes', symbolSize:25, itemStyle:{color:GRAY}, category:2},
+  {id:'bookmarks', name:'收藏\nbookmarks', symbolSize:25, itemStyle:{color:GRAY}, category:2},
+  {id:'comments', name:'评论\ncomments', symbolSize:25, itemStyle:{color:GRAY}, category:2},
+  {id:'notifications', name:'通知\nnotifications', symbolSize:25, itemStyle:{color:GRAY}, category:2},
+  {id:'orders', name:'订单\norders', symbolSize:25, itemStyle:{color:GRAY}, category:2},
+];
+
+const edges = [
+  // Core relationships
+  {source:'users', target:'fly', label:{show:true,formatter:'发布',fontSize:10,color:'#4A5550'}, lineStyle:{color:GREEN,width:2}},
+  {source:'fish', target:'fly', label:{show:true,formatter:'所属分类',fontSize:10,color:'#4A5550'}, lineStyle:{color:GREEN,width:2}},
+  {source:'fly', target:'tags', label:{show:true,formatter:'打标',fontSize:10,color:'#8A948E'}, lineStyle:{color:GRAY,width:1,type:'dashed'}},
+
+  // Link tables
+  {source:'fish', target:'fish_flies', label:{show:true,formatter:'推荐',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:2}},
+  {source:'fly', target:'fish_flies', label:{show:true,formatter:'推荐',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:2}},
+  {source:'fly', target:'fly_videos', label:{show:true,formatter:'视频',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:2}},
+  {source:'users', target:'fly_videos', label:{show:true,formatter:'上传',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:1.5,type:'dashed'}},
+
+  // Triple linkage
+  {source:'users', target:'catch_records', label:{show:true,formatter:'钓获',fontSize:9,color:'#E9A008'}, lineStyle:{color:'#E9A008',width:2.5}},
+  {source:'fish', target:'catch_records', label:{show:true,formatter:'目标鱼',fontSize:9,color:'#E9A008'}, lineStyle:{color:'#E9A008',width:2.5}},
+  {source:'fly', target:'catch_records', label:{show:true,formatter:'用饵',fontSize:9,color:'#E9A008'}, lineStyle:{color:'#E9A008',width:2.5}},
+
+  // User relationships
+  {source:'users', target:'user_fish', label:{show:true,formatter:'擅长/打卡',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:1.5}},
+  {source:'users', target:'courses', label:{show:true,formatter:'报名',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:1.5,type:'dashed'}},
+  {source:'fish', target:'user_fish', label:{show:true,formatter:'',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:1.5}},
+  {source:'users', target:'follows', label:{show:true,formatter:'关注',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:1.5}},
+  {source:'users', target:'points_log', label:{show:true,formatter:'积分',fontSize:9,color:'#164845'}, lineStyle:{color:GOLD,width:1}},
+
+  // Interactions
+  {source:'users', target:'likes', lineStyle:{color:GRAY,width:1}},
+  {source:'fly', target:'likes', lineStyle:{color:GRAY,width:1}},
+  {source:'users', target:'bookmarks', lineStyle:{color:GRAY,width:1}},
+  {source:'fly', target:'bookmarks', lineStyle:{color:GRAY,width:1}},
+  {source:'users', target:'comments', lineStyle:{color:GRAY,width:1}},
+  {source:'fly', target:'comments', lineStyle:{color:GRAY,width:1}},
+  {source:'users', target:'notifications', lineStyle:{color:GRAY,width:1}},
+  {source:'users', target:'orders', lineStyle:{color:GRAY,width:1}},
+];
+
+chart.setOption({
+  tooltip: {trigger:'item', backgroundColor:'#fff', borderColor:GOLD, textStyle:{color:'#1A1D24'}},
+  legend: {
+    data:[{name:'核心表',icon:'circle'},{name:'关联表',icon:'circle'},{name:'业务表',icon:'circle'}],
+    bottom:10, textStyle:{fontSize:12,color:'#4A5550'},
+  },
+  series:[{
+    type:'graph', layout:'force', roam:true, draggable:true,
+    force:{repulsion:600, gravity:0.15, edgeLength:[150,350], layoutAnimation:true},
+    categories:[
+      {name:'核心表', itemStyle:{color:GREEN}},
+      {name:'关联表', itemStyle:{color:GOLD}},
+      {name:'业务表', itemStyle:{color:GRAY}},
+    ],
+    data:nodes,
+    edges:edges,
+    label:{show:true,fontSize:10,color:'#1A1D24',fontWeight:'bold',formatter:p=>p.name},
+    lineStyle:{curveness:0.15,opacity:0.5},
+    emphasis:{focus:'adjacency', lineStyle:{width:3}},
+  }],
+});
+
+// Auto-fit
+window.onresize = () => chart.resize();
+</script>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户系统 + 内容发布 设计文档</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --card-bg: #ffffff;
+    --text: #1a1a2e;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --accent-light: #eff6ff;
+    --radius: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 40px 20px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-size: 20px;
+    margin: 36px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+  }
+  h3 {
+    font-size: 16px;
+    margin: 20px 0 10px;
+  }
+  .meta {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 12px 0;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border: 1px solid var(--border);
+  }
+  th {
+    background: #f1f5f9;
+    font-weight: 600;
+  }
+  tr:nth-child(even) td {
+    background: #fafbfc;
+  }
+  ul, ol {
+    margin: 8px 0 8px 24px;
+  }
+  li {
+    margin: 4px 0;
+  }
+  code {
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    overflow-x: auto;
+    font-size: 13px;
+    margin: 12px 0;
+  }
+  .tag {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent);
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .out-of-scope {
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>用户系统 + 内容发布 设计文档</h1>
+<p class="meta">
+  <strong>日期:</strong> 2026-05-14 &nbsp;|&nbsp;
+  <strong>状态:</strong> 已确认 &nbsp;|&nbsp;
+  <strong>模块:</strong> 模块一（共六模块）
+</p>
+
+<hr style="border: none; border-top: 1px solid var(--border); margin: 24px 0;">
+
+<h2>1. 概述</h2>
+<p>构建飞钓社区平台的基础模块：用户系统 + 内容发布（类似抖音信息流）。这是整个平台的地基，后续课程、社群、活动、电商模块均依赖此模块。</p>
+<p><strong>平台策略:</strong> H5 独立站为主，通过 uni-app 编译同步到微信小程序。</p>
+
+<h2>2. 技术架构</h2>
+<div class="card">
+<table>
+  <tr><th>层</th><th>技术</th><th>说明</th></tr>
+  <tr><td>H5 前端</td><td>Vue 3 + Vite + uni-app</td><td>响应式设计，一套代码编译到 H5 + 微信小程序</td></tr>
+  <tr><td>管理后台</td><td>Vue 3 + Vite</td><td>独立应用，桌面端优先</td></tr>
+  <tr><td>后端</td><td>Node.js + Express</td><td>REST API，JSON 响应</td></tr>
+  <tr><td>数据库</td><td>SQLite</td><td>独立部署，定期备份</td></tr>
+  <tr><td>文件存储</td><td>OSS/CDN</td><td>图片、视频独立存储，备份机制</td></tr>
+  <tr><td>认证</td><td>JWT + 微信 OAuth + 手机验证码</td><td>双通道登录</td></tr>
+</table>
+</div>
+
+<h3>部署要点</h3>
+<ul>
+  <li>SQLite 数据库文件和文件存储独立于应用部署</li>
+  <li>数据库和文件存储均需定期备份机制</li>
+  <li>备份策略：数据库定时 dump，文件存储增量同步</li>
+</ul>
+
+<h3>应用边界</h3>
+<pre>H5 前端 ──→ Node.js API ──→ SQLite (读写) + OSS (文件)
+小程序 (uni-app 编译) ──→ 同一 API
+管理后台 ──→ 同一 API (管理员权限)</pre>
+
+<h2>3. 功能规格</h2>
+
+<h3>3.1 用户系统</h3>
+
+<h4>认证</h4>
+<ul>
+  <li><strong>微信 OAuth 登录:</strong> 通过微信开放平台，获取 unionid，H5 和小程序用户打通</li>
+  <li><strong>手机号登录:</strong> 短信验证码，60 秒发送间隔限制</li>
+  <li><strong>微信登录后提示绑定手机号:</strong> 未绑定手机号的微信用户，引导绑定</li>
+  <li><strong>JWT 令牌管理:</strong> 访问令牌 + 刷新令牌，过期自动续期</li>
+</ul>
+
+<h4>角色与权限</h4>
+<div class="card">
+<table>
+  <tr><th>角色</th><th>权限</th></tr>
+  <tr><td>普通用户 (user)</td><td>浏览、评论、点赞、收藏、发布内容（需审核）、分享</td></tr>
+  <tr><td>认证创作者 (creator)</td><td>普通用户权限 + 加 V 标识 + 内容获推荐权重 1.5x</td></tr>
+  <tr><td>管理员 (admin)</td><td>创作者权限 + 内容审核 + 用户管理 + 角色变更 + 标签管理</td></tr>
+</table>
+</div>
+
+<h4>用户资料</h4>
+<ul>
+  <li>昵称、头像、简介</li>
+  <li>角色标识（普通/认证 V/管理员）</li>
+  <li>申请认证入口（提交认证材料，管理员审核）</li>
+</ul>
+
+<h3>3.2 内容发布（信息流）</h3>
+
+<h4>信息流</h4>
+<ul>
+  <li><strong>模式:</strong> 纯推荐流，大图卡片无限下滑</li>
+  <li><strong>卡片内容:</strong> 封面图 + 标题 + 作者昵称 + 浏览量</li>
+  <li><strong>推荐算法 V1:</strong> 规则化，非 ML</li>
+  <ul>
+    <li>时间衰减：新内容更高初始权重</li>
+    <li>互动热度：点赞/收藏/评论数加权</li>
+    <li>认证作者加成：1.5x 权重</li>
+    <li>用户标签偏好：根据历史行为匹配内容标签</li>
+    <li>已看过去重</li>
+    <li>每页 20 条</li>
+  </ul>
+  <li><strong>V2 升级路径:</strong> 协同过滤或内容 Embedding 相似度推荐</li>
+</ul>
+
+<h4>内容类型</h4>
+<ul>
+  <li><span class="tag">图文 (article)</span> 标题 + 正文（轻量或富文本）</li>
+  <li><span class="tag">短视频 (video)</span> 标题 + 视频文件 + 可选正文</li>
+</ul>
+
+<h4>内容编辑器</h4>
+<ul>
+  <li><strong>默认轻量模式:</strong> 标题 + 正文 + 图片/视频上传</li>
+  <li><strong>可切换富文本模式:</strong> 标题层级、加粗、引用、图文混排</li>
+  <li>body 字段以 JSON 格式存储，兼容两种模式</li>
+</ul>
+
+<h4>内容发布与审核</h4>
+<ul>
+  <li>所有注册用户可发布，提交后状态为 <code>pending</code></li>
+  <li>管理员在后台审核：通过 → <code>published</code>，拒绝 → <code>rejected</code>（附原因）</li>
+  <li>审核结果通知作者</li>
+  <li>作者可修改被拒内容后重新提交</li>
+</ul>
+
+<h4>互动功能</h4>
+<ul>
+  <li><strong>点赞:</strong> 点赞/取消点赞（toggle），实时更新 count</li>
+  <li><strong>收藏:</strong> 收藏/取消收藏，收藏列表在个人主页可见</li>
+  <li><strong>评论:</strong> 支持一级评论和回复（parent_id），按时间排序</li>
+  <li><strong>分享:</strong> 分享到微信好友/朋友圈，生成分享卡片（标题+封面+简介）</li>
+  <li><strong>浏览:</strong> 进入详情页即计一次浏览</li>
+</ul>
+
+<h4>发现页</h4>
+<ul>
+  <li>标签分类入口（钓技、装备、钓点、物种、绑制等）</li>
+  <li>搜索：关键词全文搜索</li>
+  <li>热门话题标签</li>
+</ul>
+
+<h3>3.3 通知系统</h3>
+<ul>
+  <li>互动通知：点赞、评论、关注</li>
+  <li>审核通知：审核通过/拒绝</li>
+  <li>未读红点提示</li>
+</ul>
+
+<h2>4. 数据模型</h2>
+
+<h3>users</h3>
+<div class="card">
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+  <tr><td>id</td><td>INTEGER PK</td><td>主键</td></tr>
+  <tr><td>wechat_unionid</td><td>TEXT UNIQUE</td><td>微信开放平台 unionid</td></tr>
+  <tr><td>phone</td><td>TEXT UNIQUE</td><td>手机号</td></tr>
+  <tr><td>nickname</td><td>TEXT</td><td>昵称</td></tr>
+  <tr><td>avatar</td><td>TEXT</td><td>头像 URL</td></tr>
+  <tr><td>role</td><td>TEXT</td><td>user / creator / admin</td></tr>
+  <tr><td>bio</td><td>TEXT</td><td>个人简介</td></tr>
+  <tr><td>verified_at</td><td>TEXT</td><td>认证通过时间</td></tr>
+  <tr><td>created_at</td><td>TEXT</td><td>创建时间</td></tr>
+  <tr><td>updated_at</td><td>TEXT</td><td>更新时间</td></tr>
+</table>
+</div>
+
+<h3>contents</h3>
+<div class="card">
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+  <tr><td>id</td><td>INTEGER PK</td><td>主键</td></tr>
+  <tr><td>user_id</td><td>INTEGER FK</td><td>作者</td></tr>
+  <tr><td>title</td><td>TEXT</td><td>标题</td></tr>
+  <tr><td>body</td><td>TEXT (JSON)</td><td>内容体（JSON 格式，兼容轻量/富文本）</td></tr>
+  <tr><td>type</td><td>TEXT</td><td>article / video</td></tr>
+  <tr><td>cover_image</td><td>TEXT</td><td>封面图 URL</td></tr>
+  <tr><td>video_url</td><td>TEXT</td><td>视频 URL（article 可空）</td></tr>
+  <tr><td>status</td><td>TEXT</td><td>draft / pending / published / rejected</td></tr>
+  <tr><td>reviewed_by</td><td>INTEGER FK</td><td>审核人</td></tr>
+  <tr><td>reviewed_at</td><td>TEXT</td><td>审核时间</td></tr>
+  <tr><td>reject_reason</td><td>TEXT</td><td>拒绝原因</td></tr>
+  <tr><td>view_count</td><td>INTEGER</td><td>浏览量</td></tr>
+  <tr><td>like_count</td><td>INTEGER</td><td>点赞数（冗余）</td></tr>
+  <tr><td>bookmark_count</td><td>INTEGER</td><td>收藏数（冗余）</td></tr>
+  <tr><td>comment_count</td><td>INTEGER</td><td>评论数（冗余）</td></tr>
+  <tr><td>created_at</td><td>TEXT</td><td>创建时间</td></tr>
+  <tr><td>updated_at</td><td>TEXT</td><td>更新时间</td></tr>
+</table>
+</div>
+
+<h3>likes / bookmarks / comments</h3>
+<div class="card">
+<table>
+  <tr><th>表</th><th>字段</th><th>约束</th></tr>
+  <tr><td>likes</td><td>id, user_id, content_id, created_at</td><td>联合唯一 (user_id, content_id)</td></tr>
+  <tr><td>bookmarks</td><td>id, user_id, content_id, created_at</td><td>联合唯一 (user_id, content_id)</td></tr>
+  <tr><td>comments</td><td>id, user_id, content_id, parent_id (nullable), body, created_at</td><td>—</td></tr>
+</table>
+</div>
+
+<h3>辅助表</h3>
+<div class="card">
+<table>
+  <tr><th>表</th><th>字段</th></tr>
+  <tr><td>tags</td><td>id, name, created_at</td></tr>
+  <tr><td>content_tags</td><td>content_id, tag_id（多对多）</td></tr>
+  <tr><td>notifications</td><td>id, user_id, type, content_id, from_user_id, is_read, created_at</td></tr>
+  <tr><td>review_logs</td><td>id, content_id, reviewer_id, action, reason, created_at</td></tr>
+</table>
+</div>
+
+<h2>5. API 端点</h2>
+
+<h3>认证</h3>
+<div class="card">
+<table>
+  <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/auth/login/wechat</td><td>微信 OAuth 登录</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/auth/login/phone</td><td>手机验证码登录</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/auth/send-code</td><td>发送短信验证码</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/auth/bind-phone</td><td>绑定手机号</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/auth/refresh</td><td>刷新 JWT</td></tr>
+</table>
+</div>
+
+<h3>内容</h3>
+<div class="card">
+<table>
+  <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/feed</td><td>推荐信息流（分页，20条/页）</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/contents/:id</td><td>内容详情</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/contents</td><td>创建内容</td></tr>
+  <tr><td><span class="tag">PUT</span></td><td>/api/contents/:id</td><td>编辑内容</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/contents/:id/like</td><td>点赞/取消</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/contents/:id/bookmark</td><td>收藏/取消</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/contents/:id/comments</td><td>评论列表</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/contents/:id/comments</td><td>发表评论</td></tr>
+</table>
+</div>
+
+<h3>用户</h3>
+<div class="card">
+<table>
+  <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/users/:id</td><td>用户主页</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/users/me</td><td>当前用户信息</td></tr>
+  <tr><td><span class="tag">PUT</span></td><td>/api/users/me</td><td>更新个人信息</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/users/me/contents</td><td>我的发布列表</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/users/me/bookmarks</td><td>我的收藏列表</td></tr>
+</table>
+</div>
+
+<h3>管理后台</h3>
+<div class="card">
+<table>
+  <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/admin/review</td><td>待审内容列表</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/admin/review/:id</td><td>审核操作（通过/拒绝）</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/admin/users</td><td>用户列表</td></tr>
+  <tr><td><span class="tag">PUT</span></td><td>/api/admin/users/:id/role</td><td>角色变更</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/admin/users/:id/ban</td><td>封禁/解封</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/admin/stats</td><td>数据概览</td></tr>
+</table>
+</div>
+
+<h3>通用</h3>
+<div class="card">
+<table>
+  <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/tags</td><td>标签列表</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/notifications</td><td>通知列表</td></tr>
+  <tr><td><span class="tag">PUT</span></td><td>/api/notifications/read-all</td><td>全部已读</td></tr>
+  <tr><td><span class="tag">GET</span></td><td>/api/search</td><td>搜索内容</td></tr>
+  <tr><td><span class="tag">POST</span></td><td>/api/upload</td><td>上传文件</td></tr>
+</table>
+</div>
+
+<h2>6. 安全设计</h2>
+<ul>
+  <li>所有 API（除登录和发送验证码外）需 JWT 验证</li>
+  <li>验证码发送频率限制：同一手机号 60 秒内只能发送一次</li>
+  <li>管理后台 API 需 admin 角色权限校验</li>
+  <li>用户输入全部参数化查询，防 SQL 注入</li>
+  <li>上传文件限制：图片 ≤ 10MB，视频 ≤ 100MB，仅允许常见格式</li>
+  <li>CORS 配置仅允许本站域名</li>
+  <li>敏感信息（JWT secret、微信 AppSecret）存环境变量，不提交代码</li>
+</ul>
+
+<h2>7. 不在本期范围</h2>
+<ul class="out-of-scope">
+  <li>课程体系（模块二）</li>
+  <li>社群/微信群管理（模块三）</li>
+  <li>导钓匹配 + 线下活动（模块四）</li>
+  <li>电商模块（模块五）</li>
+  <li>内容付费/打赏</li>
+  <li>ML 推荐模型（V2）</li>
+  <li>国际化/多语言</li>
+</ul>
+
+<h2>8. 确认的决策汇总</h2>
+<div class="card">
+<table>
+  <tr><th>#</th><th>决策</th><th>选项</th></tr>
+  <tr><td>1</td><td>平台策略</td><td>H5 独立站为主，同步微信小程序</td></tr>
+  <tr><td>2</td><td>登录方式</td><td>微信 OAuth + 手机验证码双通道</td></tr>
+  <tr><td>3</td><td>内容类型</td><td>图文 + 短视频混合</td></tr>
+  <tr><td>4</td><td>信息流</td><td>纯推荐流（抖音风格）</td></tr>
+  <tr><td>5</td><td>发布审核</td><td>全员可发，先审后发</td></tr>
+  <tr><td>6</td><td>编辑器</td><td>轻量为主 + 富文本可选</td></tr>
+  <tr><td>7</td><td>用户角色</td><td>普通用户 + 认证创作者 + 管理员</td></tr>
+  <tr><td>8</td><td>互动</td><td>点赞 + 收藏 + 评论 + 分享</td></tr>
+</table>
+</div>
+
+</div>
+</body>
+</html>

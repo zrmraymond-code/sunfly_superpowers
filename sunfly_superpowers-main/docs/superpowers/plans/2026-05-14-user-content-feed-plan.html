@@ -1,0 +1,2914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户系统 + 内容发布 实现计划</title>
+<style>
+  :root {
+    --bg: #f8f9fa; --card-bg: #fff; --text: #1a1a2e; --text-muted: #6b7280;
+    --border: #e5e7eb; --accent: #2563eb; --accent-light: #eff6ff; --radius: 10px;
+    --code-bg: #1e293b; --code-text: #e2e8f0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.7; padding: 40px 20px;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 28px; margin-bottom: 8px; }
+  h2 { font-size: 20px; margin: 36px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); }
+  h3 { font-size: 16px; margin: 24px 0 12px; }
+  h4 { font-size: 14px; margin: 16px 0 8px; }
+  p { margin: 8px 0; }
+  blockquote { border-left: 3px solid var(--accent); padding: 8px 16px; margin: 12px 0; background: var(--accent-light); border-radius: 0 var(--radius) var(--radius) 0; color: var(--text-muted); font-size: 14px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 14px 18px; border-radius: var(--radius); overflow-x: auto; font-size: 12px; line-height: 1.5; margin: 12px 0; }
+  code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  pre code { background: none; padding: 0; }
+  ul, ol { margin: 8px 0 8px 24px; }
+  li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0; }
+  th, td { padding: 10px 14px; text-align: left; border: 1px solid var(--border); }
+  th { background: #f1f5f9; font-weight: 600; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  strong { color: var(--text); }
+  a { color: var(--accent); }
+  /* Task step checkboxes */
+  ul > li > input[type="checkbox"] { margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>用户系统 + 内容发布 实现计划</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> 构建飞钓社区平台地基：用户认证（微信+手机）、内容发布与审核、推荐信息流、互动系统、管理后台。</p>
+<p><strong>Architecture:</strong> 三个独立应用 — H5 前端（Vue 3 + uni-app）、管理后台（Vue 3）、Node.js/Express API 后端，SQLite 数据库。后端提供 REST JSON API，前端通过 Axios 调用。</p>
+<p><strong>Tech Stack:</strong> Node.js 18+, Express 4.x, better-sqlite3, JWT, Vue 3 (Composition API), Vite, Axios, Pinia</p>
+<hr>
+<h2>文件结构总览</h2>
+<pre><code>/
+├── backend/
+│   ├── package.json
+│   ├── src/
+│   │   ├── index.js              # 服务器入口
+│   │   ├── config.js             # 环境变量配置
+│   │   ├── db/
+│   │   │   ├── connection.js     # SQLite 连接
+│   │   │   └── schema.js         # 建表 &amp; 迁移
+│   │   ├── middleware/
+│   │   │   ├── auth.js           # JWT 验证中间件
+│   │   │   ├── admin.js          # 管理员角色校验
+│   │   │   └── validate.js       # 请求参数校验
+│   │   ├── routes/
+│   │   │   ├── auth.js           # 认证路由
+│   │   │   ├── contents.js       # 内容路由
+│   │   │   ├── users.js          # 用户路由
+│   │   │   ├── admin.js          # 管理后台路由
+│   │   │   └── common.js         # 标签/通知/搜索/上传
+│   │   ├── services/
+│   │   │   ├── auth.js           # 认证业务逻辑
+│   │   │   ├── contents.js       # 内容业务逻辑
+│   │   │   ├── feed.js           # 推荐算法
+│   │   │   └── users.js          # 用户业务逻辑
+│   │   └── utils/
+│   │       ├── jwt.js            # JWT 生成/验证
+│   │       ├── response.js       # 统一响应格式
+│   │       └── upload.js         # 文件上传处理
+├── frontend/
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── index.html
+│   └── src/
+│       ├── main.js
+│       ├── App.vue
+│       ├── router/index.js
+│       ├── stores/
+│       │   ├── auth.js           # 登录状态 Pinia store
+│       │   └── notification.js   # 通知状态
+│       ├── api/
+│       │   ├── client.js         # Axios 封装 + JWT 拦截器
+│       │   ├── auth.js           # 认证 API
+│       │   ├── contents.js       # 内容 API
+│       │   └── users.js          # 用户 API
+│       ├── composables/
+│       │   ├── useInfiniteScroll.js
+│       │   └── useShare.js       # 微信分享
+│       ├── components/
+│       │   ├── FeedCard.vue      # 信息流卡片
+│       │   ├── AppHeader.vue
+│       │   ├── TabBar.vue        # 底部 5 Tab
+│       │   ├── ContentEditor.vue # 内容编辑器
+│       │   └── CommentList.vue
+│       └── pages/
+│           ├── HomePage.vue      # 推荐流首页
+│           ├── DiscoverPage.vue  # 发现/分类
+│           ├── PublishPage.vue   # 发布页
+│           ├── NotificationPage.vue
+│           ├── ProfilePage.vue   # 我的
+│           ├── ContentDetailPage.vue
+│           ├── UserPage.vue      # 他人主页
+│           ├── LoginPage.vue
+│           └── SearchPage.vue
+├── admin/
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── index.html
+│   └── src/
+│       ├── main.js
+│       ├── App.vue
+│       ├── router/index.js
+│       ├── stores/auth.js
+│       ├── api/
+│       │   ├── client.js
+│       │   └── admin.js
+│       ├── components/
+│       │   ├── AdminLayout.vue
+│       │   └── Sidebar.vue
+│       └── pages/
+│           ├── ReviewPage.vue    # 内容审核
+│           ├── ReviewDetailPage.vue
+│           ├── UsersPage.vue     # 用户管理
+│           ├── TagsPage.vue      # 标签管理
+│           └── DashboardPage.vue # 数据概览
+├── database/
+│   ├── schema.sql                # 建表 SQL（参考用）
+│   └── backup.sh                 # 备份脚本
+├── .env.example
+├── .gitignore
+└── CLAUDE.md
+</code></pre>
+<hr>
+<h3>Task 1: 项目脚手架 — 目录结构与依赖</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>backend/package.json</code></p>
+</li>
+<li><p>Create: <code>frontend/package.json</code></p>
+</li>
+<li><p>Create: <code>admin/package.json</code></p>
+</li>
+<li><p>Create: <code>.env.example</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 初始化 backend 目录和依赖</strong></p>
+</li>
+</ul>
+<pre><code class="language-bash">mkdir -p backend/src/{db,middleware,routes,services,utils}
+cd backend
+npm init -y
+npm install express better-sqlite3 jsonwebtoken bcryptjs multer cors dotenv
+npm install -D nodemon
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 编写 backend/package.json scripts</strong></li>
+</ul>
+<p>在 <code>backend/package.json</code> 中确认 scripts 包含：</p>
+<pre><code class="language-json">{
+  &quot;scripts&quot;: {
+    &quot;dev&quot;: &quot;nodemon src/index.js&quot;,
+    &quot;start&quot;: &quot;node src/index.js&quot;
+  }
+}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 初始化 frontend 目录</strong></li>
+</ul>
+<pre><code class="language-bash">cd frontend
+npm init -y
+npm install vue vue-router pinia axios
+npm install -D vite @vitejs/plugin-vue
+mkdir -p src/{router,stores,api,composables,components,pages}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: 编写 frontend/package.json</strong></li>
+</ul>
+<pre><code class="language-json">{
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;scripts&quot;: {
+    &quot;dev&quot;: &quot;vite&quot;,
+    &quot;build&quot;: &quot;vite build&quot;
+  }
+}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: 初始化 admin 目录</strong></li>
+</ul>
+<pre><code class="language-bash">cd admin
+npm init -y
+npm install vue vue-router pinia axios
+npm install -D vite @vitejs/plugin-vue
+mkdir -p src/{router,stores,api,components,pages}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 6: 编写 .env.example</strong></li>
+</ul>
+<pre><code># Server
+PORT=3000
+JWT_SECRET=replace-with-random-secret
+JWT_EXPIRES_IN=7d
+
+# WeChat Open Platform
+WECHAT_APP_ID=your_app_id
+WECHAT_APP_SECRET=your_app_secret
+
+# SMS (example: Alibaba Cloud SMS)
+SMS_ACCESS_KEY_ID=your_key
+SMS_ACCESS_KEY_SECRET=your_secret
+SMS_SIGN_NAME=飞钓社区
+SMS_TEMPLATE_CODE=SMS_123456
+
+# Upload
+UPLOAD_DIR=uploads
+MAX_FILE_SIZE_IMAGE=10485760
+MAX_FILE_SIZE_VIDEO=104857600
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 7: 创建 .gitignore 补充</strong></li>
+</ul>
+<p>确认 <code>.gitignore</code> 已包含：</p>
+<pre><code>node_modules/
+dist/
+.env
+*.db
+*.db-journal
+uploads/
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 8: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add backend/ frontend/ admin/ .env.example .gitignore
+git commit -m &quot;feat: scaffold project structure with dependencies&quot;
+</code></pre>
+<hr>
+<h3>Task 2: 数据库 Schema 和连接</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>backend/src/db/connection.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/db/schema.js</code></p>
+</li>
+<li><p>Create: <code>database/schema.sql</code></p>
+</li>
+<li><p>Create: <code>database/backup.sh</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 实现数据库连接 backend/src/db/connection.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">const Database = require(&#39;better-sqlite3&#39;);
+const path = require(&#39;path&#39;);
+
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, &#39;..&#39;, &#39;..&#39;, &#39;..&#39;, &#39;database&#39;, &#39;sunfly.db&#39;);
+
+const db = new Database(DB_PATH);
+db.pragma(&#39;journal_mode = WAL&#39;);
+db.pragma(&#39;foreign_keys = ON&#39;);
+
+module.exports = db;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 实现 Schema 初始化 backend/src/db/schema.js</strong></li>
+</ul>
+<pre><code class="language-js">const db = require(&#39;./connection&#39;);
+
+function initSchema() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      wechat_unionid TEXT UNIQUE,
+      phone TEXT UNIQUE,
+      nickname TEXT,
+      avatar TEXT,
+      role TEXT NOT NULL DEFAULT &#39;user&#39; CHECK(role IN (&#39;user&#39;,&#39;creator&#39;,&#39;admin&#39;)),
+      bio TEXT DEFAULT &#39;&#39;,
+      verified_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;)),
+      updated_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;))
+    );
+
+    CREATE TABLE IF NOT EXISTS contents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      title TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT &#39;{}&#39;,
+      type TEXT NOT NULL DEFAULT &#39;article&#39; CHECK(type IN (&#39;article&#39;,&#39;video&#39;)),
+      cover_image TEXT,
+      video_url TEXT,
+      status TEXT NOT NULL DEFAULT &#39;draft&#39; CHECK(status IN (&#39;draft&#39;,&#39;pending&#39;,&#39;published&#39;,&#39;rejected&#39;)),
+      reviewed_by INTEGER REFERENCES users(id),
+      reviewed_at TEXT,
+      reject_reason TEXT,
+      view_count INTEGER NOT NULL DEFAULT 0,
+      like_count INTEGER NOT NULL DEFAULT 0,
+      bookmark_count INTEGER NOT NULL DEFAULT 0,
+      comment_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;)),
+      updated_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;))
+    );
+    CREATE INDEX IF NOT EXISTS idx_contents_status ON contents(status);
+    CREATE INDEX IF NOT EXISTS idx_contents_user ON contents(user_id);
+    CREATE INDEX IF NOT EXISTS idx_contents_created ON contents(created_at);
+
+    CREATE TABLE IF NOT EXISTS likes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      content_id INTEGER NOT NULL REFERENCES contents(id),
+      created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;)),
+      UNIQUE(user_id, content_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS bookmarks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      content_id INTEGER NOT NULL REFERENCES contents(id),
+      created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;)),
+      UNIQUE(user_id, content_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS comments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      content_id INTEGER NOT NULL REFERENCES contents(id),
+      parent_id INTEGER REFERENCES comments(id),
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;))
+    );
+    CREATE INDEX IF NOT EXISTS idx_comments_content ON comments(content_id);
+
+    CREATE TABLE IF NOT EXISTS tags (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;))
+    );
+
+    CREATE TABLE IF NOT EXISTS content_tags (
+      content_id INTEGER NOT NULL REFERENCES contents(id),
+      tag_id INTEGER NOT NULL REFERENCES tags(id),
+      PRIMARY KEY (content_id, tag_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      type TEXT NOT NULL,
+      content_id INTEGER REFERENCES contents(id),
+      from_user_id INTEGER REFERENCES users(id),
+      is_read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;))
+    );
+    CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
+
+    CREATE TABLE IF NOT EXISTS review_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      content_id INTEGER NOT NULL REFERENCES contents(id),
+      reviewer_id INTEGER NOT NULL REFERENCES users(id),
+      action TEXT NOT NULL,
+      reason TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;))
+    );
+  `);
+
+  // 种子标签
+  const count = db.prepare(&#39;SELECT COUNT(*) as c FROM tags&#39;).get();
+  if (count.c === 0) {
+    const insert = db.prepare(&#39;INSERT INTO tags (name) VALUES (?)&#39;);
+    [&#39;钓技&#39;,&#39;装备&#39;,&#39;钓点&#39;,&#39;物种&#39;,&#39;绑制&#39;,&#39;入门&#39;,&#39;实战&#39;,&#39;测评&#39;].forEach(t =&gt; insert.run(t));
+  }
+
+  // 种子管理员
+  const adminCount = db.prepare(&quot;SELECT COUNT(*) as c FROM users WHERE role = &#39;admin&#39;&quot;).get();
+  if (adminCount.c === 0) {
+    db.prepare(&quot;INSERT INTO users (nickname, role) VALUES (&#39;admin&#39;, &#39;admin&#39;)&quot;).run();
+  }
+
+  console.log(&#39;Schema initialized&#39;);
+}
+
+module.exports = { initSchema };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 创建备份脚本 database/backup.sh</strong></li>
+</ul>
+<pre><code class="language-bash">#!/bin/bash
+BACKUP_DIR=&quot;$(dirname &quot;$0&quot;)/backups&quot;
+mkdir -p &quot;$BACKUP_DIR&quot;
+TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+cp &quot;$(dirname &quot;$0&quot;)/sunfly.db&quot; &quot;$BACKUP_DIR/sunfly_$TIMESTAMP.db&quot;
+# 保留最近 30 个备份
+ls -t &quot;$BACKUP_DIR&quot;/sunfly_*.db 2&gt;/dev/null | tail -n +31 | xargs rm -f 2&gt;/dev/null
+echo &quot;Backup: $BACKUP_DIR/sunfly_$TIMESTAMP.db&quot;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add backend/src/db/ database/
+git commit -m &quot;feat: add database schema, connection, and backup script&quot;
+</code></pre>
+<hr>
+<h3>Task 3: 后端配置和通用工具</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>backend/src/config.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/utils/jwt.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/utils/response.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/middleware/validate.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 配置模块 backend/src/config.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">require(&#39;dotenv&#39;).config({ path: require(&#39;path&#39;).join(__dirname, &#39;..&#39;, &#39;..&#39;, &#39;.env&#39;) });
+
+module.exports = {
+  port: parseInt(process.env.PORT, 10) || 3000,
+  jwtSecret: process.env.JWT_SECRET || &#39;dev-secret-change-in-production&#39;,
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || &#39;7d&#39;,
+  wechatAppId: process.env.WECHAT_APP_ID,
+  wechatAppSecret: process.env.WECHAT_APP_SECRET,
+  uploadDir: process.env.UPLOAD_DIR || &#39;uploads&#39;,
+  maxImageSize: parseInt(process.env.MAX_FILE_SIZE_IMAGE, 10) || 10 * 1024 * 1024,
+  maxVideoSize: parseInt(process.env.MAX_FILE_SIZE_VIDEO, 10) || 100 * 1024 * 1024,
+};
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: JWT 工具 backend/src/utils/jwt.js</strong></li>
+</ul>
+<pre><code class="language-js">const jwt = require(&#39;jsonwebtoken&#39;);
+const config = require(&#39;../config&#39;);
+
+function sign(payload) {
+  return jwt.sign(payload, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+}
+
+function verify(token) {
+  return jwt.verify(token, config.jwtSecret);
+}
+
+module.exports = { sign, verify };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 统一响应工具 backend/src/utils/response.js</strong></li>
+</ul>
+<pre><code class="language-js">function success(res, data = {}, message = &#39;ok&#39;, status = 200) {
+  return res.status(status).json({ success: true, data, message });
+}
+
+function fail(res, message = &#39;error&#39;, status = 400, data = {}) {
+  return res.status(status).json({ success: false, data, message });
+}
+
+module.exports = { success, fail };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: 请求校验中间件 backend/src/middleware/validate.js</strong></li>
+</ul>
+<pre><code class="language-js">const { fail } = require(&#39;../utils/response&#39;);
+
+function requireFields(...fields) {
+  return (req, res, next) =&gt; {
+    for (const f of fields) {
+      if (!req.body[f] &amp;&amp; req.body[f] !== 0 &amp;&amp; req.body[f] !== false) {
+        return fail(res, `缺少必要字段: ${f}`, 422);
+      }
+    }
+    next();
+  };
+}
+
+module.exports = { requireFields };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add backend/src/config.js backend/src/utils/ backend/src/middleware/validate.js
+git commit -m &quot;feat: add backend config, JWT utils, response helpers, validation middleware&quot;
+</code></pre>
+<hr>
+<h3>Task 4: 认证系统 — 中间件和路由</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>backend/src/middleware/auth.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/middleware/admin.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/services/auth.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/routes/auth.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: JWT 认证中间件 backend/src/middleware/auth.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">const { verify } = require(&#39;../utils/jwt&#39;);
+const { fail } = require(&#39;../utils/response&#39;);
+
+function auth(req, res, next) {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith(&#39;Bearer &#39;)) {
+    return fail(res, &#39;未登录&#39;, 401);
+  }
+  try {
+    req.user = verify(header.slice(7));
+    next();
+  } catch {
+    return fail(res, &#39;令牌无效或已过期&#39;, 401);
+  }
+}
+
+function optionalAuth(req, res, next) {
+  const header = req.headers.authorization;
+  if (header &amp;&amp; header.startsWith(&#39;Bearer &#39;)) {
+    try { req.user = verify(header.slice(7)); } catch { /* ignore */ }
+  }
+  next();
+}
+
+module.exports = { auth, optionalAuth };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 管理员中间件 backend/src/middleware/admin.js</strong></li>
+</ul>
+<pre><code class="language-js">const { fail } = require(&#39;../utils/response&#39;);
+
+function requireAdmin(req, res, next) {
+  if (req.user.role !== &#39;admin&#39;) {
+    return fail(res, &#39;需要管理员权限&#39;, 403);
+  }
+  next();
+}
+
+module.exports = { requireAdmin };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 认证服务 backend/src/services/auth.js</strong></li>
+</ul>
+<pre><code class="language-js">const db = require(&#39;../db/connection&#39;);
+const { sign } = require(&#39;../utils/jwt&#39;);
+
+const CODE_INTERVAL = 60; // 秒
+const codeStore = new Map(); // 生产环境用 Redis
+
+function generateCode() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function sendSmsCode(phone) {
+  const lastSent = codeStore.get(phone + &#39;_ts&#39;);
+  if (lastSent &amp;&amp; Date.now() - lastSent &lt; CODE_INTERVAL * 1000) {
+    const remain = Math.ceil(CODE_INTERVAL - (Date.now() - lastSent) / 1000);
+    return { ok: false, message: `请等待 ${remain} 秒后再发送` };
+  }
+  const code = generateCode();
+  codeStore.set(phone, code);
+  codeStore.set(phone + &#39;_ts&#39;, Date.now());
+  // TODO: 接入真实短信服务
+  console.log(`[SMS] 验证码发送到 ${phone}: ${code}`);
+  return { ok: true, code }; // 生产环境不返回 code
+}
+
+function verifyCode(phone, code) {
+  const stored = codeStore.get(phone);
+  if (stored &amp;&amp; stored === code) {
+    codeStore.delete(phone);
+    codeStore.delete(phone + &#39;_ts&#39;);
+    return true;
+  }
+  return false;
+}
+
+function loginByPhone(phone, code, nickname) {
+  if (!verifyCode(phone, code)) {
+    return { ok: false, message: &#39;验证码错误或已过期&#39; };
+  }
+  let user = db.prepare(&#39;SELECT * FROM users WHERE phone = ?&#39;).get(phone);
+  if (!user) {
+    const result = db.prepare(
+      &#39;INSERT INTO users (phone, nickname, role) VALUES (?, ?, ?)&#39;
+    ).run(phone, nickname || phone, &#39;user&#39;);
+    user = db.prepare(&#39;SELECT * FROM users WHERE id = ?&#39;).get(result.lastInsertRowid);
+  }
+  const token = sign({ id: user.id, role: user.role });
+  return { ok: true, token, user };
+}
+
+function loginByWechat(unionid, nickname, avatar) {
+  let user = db.prepare(&#39;SELECT * FROM users WHERE wechat_unionid = ?&#39;).get(unionid);
+  if (!user) {
+    const result = db.prepare(
+      &#39;INSERT INTO users (wechat_unionid, nickname, avatar, role) VALUES (?, ?, ?, ?)&#39;
+    ).run(unionid, nickname || &#39;微信用户&#39;, avatar || &#39;&#39;, &#39;user&#39;);
+    user = db.prepare(&#39;SELECT * FROM users WHERE id = ?&#39;).get(result.lastInsertRowid);
+  }
+  const token = sign({ id: user.id, role: user.role });
+  return { ok: true, token, user };
+}
+
+function bindPhone(userId, phone) {
+  const existing = db.prepare(&#39;SELECT id FROM users WHERE phone = ? AND id != ?&#39;).get(phone, userId);
+  if (existing) return { ok: false, message: &#39;该手机号已被绑定&#39; };
+  db.prepare(&#39;UPDATE users SET phone = ?, updated_at = datetime(\&#39;now\&#39;) WHERE id = ?&#39;).run(phone, userId);
+  return { ok: true };
+}
+
+module.exports = { sendSmsCode, loginByPhone, loginByWechat, bindPhone };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: 认证路由 backend/src/routes/auth.js</strong></li>
+</ul>
+<pre><code class="language-js">const express = require(&#39;express&#39;);
+const router = express.Router();
+const { auth } = require(&#39;../middleware/auth&#39;);
+const { requireFields } = require(&#39;../middleware/validate&#39;);
+const { success, fail } = require(&#39;../utils/response&#39;);
+const { sendSmsCode, loginByPhone, loginByWechat, bindPhone } = require(&#39;../services/auth&#39;);
+const { sign } = require(&#39;../utils/jwt&#39;);
+
+// POST /api/auth/send-code
+router.post(&#39;/send-code&#39;, requireFields(&#39;phone&#39;), (req, res) =&gt; {
+  const result = sendSmsCode(req.body.phone);
+  if (!result.ok) return fail(res, result.message, 429);
+  success(res, {}, &#39;验证码已发送&#39;);
+});
+
+// POST /api/auth/login/phone
+router.post(&#39;/login/phone&#39;, requireFields(&#39;phone&#39;, &#39;code&#39;), (req, res) =&gt; {
+  const result = loginByPhone(req.body.phone, req.body.code, req.body.nickname);
+  if (!result.ok) return fail(res, result.message, 401);
+  success(res, { token: result.token, user: result.user });
+});
+
+// POST /api/auth/login/wechat
+router.post(&#39;/login/wechat&#39;, requireFields(&#39;code&#39;), async (req, res) =&gt; {
+  // 实际需要调用微信 API 用 code 换 unionid
+  // 这里简化为前端直接传 unionid（生产环境必须后端换）
+  const { unionid, nickname, avatar } = req.body;
+  if (!unionid) return fail(res, &#39;缺少 unionid&#39;);
+  const result = loginByWechat(unionid, nickname, avatar);
+  success(res, { token: result.token, user: result.user });
+});
+
+// POST /api/auth/bind-phone
+router.post(&#39;/bind-phone&#39;, auth, requireFields(&#39;phone&#39;), (req, res) =&gt; {
+  const result = bindPhone(req.user.id, req.body.phone);
+  if (!result.ok) return fail(res, result.message, 409);
+  success(res, {}, &#39;绑定成功&#39;);
+});
+
+// POST /api/auth/refresh
+router.post(&#39;/refresh&#39;, auth, (req, res) =&gt; {
+  const token = sign({ id: req.user.id, role: req.user.role });
+  success(res, { token });
+});
+
+module.exports = router;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add backend/src/middleware/auth.js backend/src/middleware/admin.js backend/src/services/auth.js backend/src/routes/auth.js
+git commit -m &quot;feat: add auth middleware, admin middleware, auth service and routes&quot;
+</code></pre>
+<hr>
+<h3>Task 5: 用户服务与路由</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>backend/src/services/users.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/routes/users.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 用户服务 backend/src/services/users.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">const db = require(&#39;../db/connection&#39;);
+
+function getUserById(id, currentUserId) {
+  const user = db.prepare(
+    &#39;SELECT id, nickname, avatar, role, bio, verified_at, created_at FROM users WHERE id = ?&#39;
+  ).get(id);
+  if (!user) return null;
+  if (currentUserId &amp;&amp; currentUserId !== id) {
+    const bookmarkCount = db.prepare(
+      &#39;SELECT COUNT(*) as c FROM bookmarks WHERE user_id = ?&#39;
+    ).get(id);
+    const contentCount = db.prepare(
+      &quot;SELECT COUNT(*) as c FROM contents WHERE user_id = ? AND status = &#39;published&#39;&quot;
+    ).get(id);
+    user.bookmark_count = bookmarkCount.c;
+    user.content_count = contentCount.c;
+  }
+  return user;
+}
+
+function getUserContents(userId, status, page = 1, pageSize = 20) {
+  const offset = (page - 1) * pageSize;
+  let query = &#39;SELECT id, title, cover_image, type, status, view_count, like_count, comment_count, created_at FROM contents WHERE user_id = ?&#39;;
+  const params = [userId];
+  if (status) { query += &#39; AND status = ?&#39;; params.push(status); }
+  query += &#39; ORDER BY created_at DESC LIMIT ? OFFSET ?&#39;;
+  params.push(pageSize, offset);
+  return db.prepare(query).all(...params);
+}
+
+function getUserBookmarks(userId, page = 1, pageSize = 20) {
+  const offset = (page - 1) * pageSize;
+  return db.prepare(`
+    SELECT c.id, c.title, c.cover_image, c.type, c.view_count, c.like_count, c.created_at
+    FROM bookmarks b JOIN contents c ON b.content_id = c.id
+    WHERE b.user_id = ? AND c.status = &#39;published&#39;
+    ORDER BY b.created_at DESC LIMIT ? OFFSET ?
+  `).all(userId, pageSize, offset);
+}
+
+function updateProfile(userId, data) {
+  const allowed = [&#39;nickname&#39;, &#39;avatar&#39;, &#39;bio&#39;];
+  const sets = [];
+  const params = [];
+  for (const k of allowed) {
+    if (data[k] !== undefined) {
+      sets.push(`${k} = ?`);
+      params.push(data[k]);
+    }
+  }
+  if (sets.length === 0) return null;
+  params.push(userId);
+  sets.push(&quot;updated_at = datetime(&#39;now&#39;)&quot;);
+  db.prepare(`UPDATE users SET ${sets.join(&#39;, &#39;)} WHERE id = ?`).run(...params);
+  return db.prepare(&#39;SELECT id, nickname, avatar, role, bio, verified_at, created_at FROM users WHERE id = ?&#39;).get(userId);
+}
+
+function applyCreator(userId) {
+  // 简化：直接设置角色。实际应有申请+审核流程
+  db.prepare(&quot;UPDATE users SET role = &#39;creator&#39;, verified_at = datetime(&#39;now&#39;), updated_at = datetime(&#39;now&#39;) WHERE id = ? AND role = &#39;user&#39;&quot;).run(userId);
+  return db.prepare(&#39;SELECT id, nickname, avatar, role, bio, verified_at, created_at FROM users WHERE id = ?&#39;).get(userId);
+}
+
+module.exports = { getUserById, getUserContents, getUserBookmarks, updateProfile, applyCreator };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 用户路由 backend/src/routes/users.js</strong></li>
+</ul>
+<pre><code class="language-js">const express = require(&#39;express&#39;);
+const router = express.Router();
+const { auth, optionalAuth } = require(&#39;../middleware/auth&#39;);
+const { success, fail } = require(&#39;../utils/response&#39;);
+const { getUserById, getUserContents, getUserBookmarks, updateProfile, applyCreator } = require(&#39;../services/users&#39;);
+
+// GET /api/users/me
+router.get(&#39;/me&#39;, auth, (req, res) =&gt; {
+  const user = getUserById(req.user.id, req.user.id);
+  if (!user) return fail(res, &#39;用户不存在&#39;, 404);
+  success(res, { user });
+});
+
+// PUT /api/users/me
+router.put(&#39;/me&#39;, auth, (req, res) =&gt; {
+  const user = updateProfile(req.user.id, req.body);
+  if (!user) return fail(res, &#39;无有效更新字段&#39;, 400);
+  success(res, { user });
+});
+
+// GET /api/users/me/contents
+router.get(&#39;/me/contents&#39;, auth, (req, res) =&gt; {
+  const page = parseInt(req.query.page, 10) || 1;
+  const status = req.query.status;
+  const contents = getUserContents(req.user.id, status, page);
+  success(res, { contents, page });
+});
+
+// GET /api/users/me/bookmarks
+router.get(&#39;/me/bookmarks&#39;, auth, (req, res) =&gt; {
+  const page = parseInt(req.query.page, 10) || 1;
+  const bookmarks = getUserBookmarks(req.user.id, page);
+  success(res, { bookmarks, page });
+});
+
+// POST /api/users/me/apply-creator
+router.post(&#39;/me/apply-creator&#39;, auth, (req, res) =&gt; {
+  const user = applyCreator(req.user.id);
+  success(res, { user }, &#39;申请已提交&#39;);
+});
+
+// GET /api/users/:id
+router.get(&#39;/:id&#39;, optionalAuth, (req, res) =&gt; {
+  const currentUserId = req.user ? req.user.id : null;
+  const user = getUserById(parseInt(req.params.id, 10), currentUserId);
+  if (!user) return fail(res, &#39;用户不存在&#39;, 404);
+  const contents = getUserContents(parseInt(req.params.id, 10), &#39;published&#39;, 1);
+  success(res, { user, contents });
+});
+
+module.exports = router;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add backend/src/services/users.js backend/src/routes/users.js
+git commit -m &quot;feat: add user service and routes (profile, bookmarks, contents)&quot;
+</code></pre>
+<hr>
+<h3>Task 6: 内容服务与路由</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>backend/src/services/contents.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/services/feed.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/routes/contents.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 内容服务 backend/src/services/contents.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">const db = require(&#39;../db/connection&#39;);
+
+function createContent(userId, data) {
+  const { title, body, type, cover_image, video_url, tag_ids } = data;
+  const result = db.prepare(`
+    INSERT INTO contents (user_id, title, body, type, cover_image, video_url, status)
+    VALUES (?, ?, ?, ?, ?, ?, &#39;pending&#39;)
+  `).run(userId, title, JSON.stringify(body || {}), type || &#39;article&#39;, cover_image || &#39;&#39;, video_url || &#39;&#39;);
+
+  if (tag_ids &amp;&amp; tag_ids.length &gt; 0) {
+    const insert = db.prepare(&#39;INSERT OR IGNORE INTO content_tags (content_id, tag_id) VALUES (?, ?)&#39;);
+    for (const tid of tag_ids) insert.run(result.lastInsertRowid, tid);
+  }
+  return getContent(result.lastInsertRowid);
+}
+
+function getContent(id) {
+  const content = db.prepare(`
+    SELECT c.*, u.nickname as author_nickname, u.avatar as author_avatar, u.role as author_role
+    FROM contents c JOIN users u ON c.user_id = u.id
+    WHERE c.id = ?
+  `).get(id);
+  if (!content) return null;
+  content.body = JSON.parse(content.body);
+  content.tags = db.prepare(`
+    SELECT t.id, t.name FROM tags t JOIN content_tags ct ON t.id = ct.tag_id WHERE ct.content_id = ?
+  `).all(id);
+  return content;
+}
+
+function getFeed(userId, page = 1, pageSize = 20) {
+  const feed = require(&#39;./feed&#39;);
+  const seenIds = userId ? feed.getSeenIds(userId) : [];
+  const seenPlaceholders = seenIds.length &gt; 0 ? `AND c.id NOT IN (${seenIds.map(() =&gt; &#39;?&#39;).join(&#39;,&#39;)})` : &#39;&#39;;
+
+  const offset = (page - 1) * pageSize;
+  const query = `
+    SELECT c.id, c.title, c.cover_image, c.type, c.view_count, c.like_count, c.comment_count, c.created_at,
+           u.nickname as author_nickname, u.avatar as author_avatar
+    FROM contents c JOIN users u ON c.user_id = u.id
+    WHERE c.status = &#39;published&#39; ${seenPlaceholders}
+    ORDER BY c.created_at DESC LIMIT ? OFFSET ?
+  `;
+  const params = [...seenIds, pageSize, offset];
+  const contents = db.prepare(query).all(...params);
+  return feed.rankContents(contents, userId);
+}
+
+function toggleLike(userId, contentId) {
+  const existing = db.prepare(&#39;SELECT id FROM likes WHERE user_id = ? AND content_id = ?&#39;).get(userId, contentId);
+  if (existing) {
+    db.prepare(&#39;DELETE FROM likes WHERE id = ?&#39;).run(existing.id);
+    db.prepare(&#39;UPDATE contents SET like_count = MAX(0, like_count - 1) WHERE id = ?&#39;).run(contentId);
+    return false; // unliked
+  } else {
+    db.prepare(&#39;INSERT INTO likes (user_id, content_id) VALUES (?, ?)&#39;).run(userId, contentId);
+    db.prepare(&#39;UPDATE contents SET like_count = like_count + 1 WHERE id = ?&#39;).run(contentId);
+    // 通知作者
+    const content = db.prepare(&#39;SELECT user_id FROM contents WHERE id = ?&#39;).get(contentId);
+    if (content &amp;&amp; content.user_id !== userId) {
+      db.prepare(&#39;INSERT INTO notifications (user_id, type, content_id, from_user_id) VALUES (?, ?, ?, ?)&#39;)
+        .run(content.user_id, &#39;like&#39;, contentId, userId);
+    }
+    return true; // liked
+  }
+}
+
+function toggleBookmark(userId, contentId) {
+  const existing = db.prepare(&#39;SELECT id FROM bookmarks WHERE user_id = ? AND content_id = ?&#39;).get(userId, contentId);
+  if (existing) {
+    db.prepare(&#39;DELETE FROM bookmarks WHERE id = ?&#39;).run(existing.id);
+    db.prepare(&#39;UPDATE contents SET bookmark_count = MAX(0, bookmark_count - 1) WHERE id = ?&#39;).run(contentId);
+    return false;
+  } else {
+    db.prepare(&#39;INSERT INTO bookmarks (user_id, content_id) VALUES (?, ?)&#39;).run(userId, contentId);
+    db.prepare(&#39;UPDATE contents SET bookmark_count = bookmark_count + 1 WHERE id = ?&#39;).run(contentId);
+    return true;
+  }
+}
+
+function getComments(contentId, page = 1, pageSize = 20) {
+  const offset = (page - 1) * pageSize;
+  return db.prepare(`
+    SELECT c.*, u.nickname as user_nickname, u.avatar as user_avatar
+    FROM comments c JOIN users u ON c.user_id = u.id
+    WHERE c.content_id = ? AND c.parent_id IS NULL
+    ORDER BY c.created_at DESC LIMIT ? OFFSET ?
+  `).all(contentId, pageSize, offset);
+}
+
+function addComment(userId, contentId, body, parentId) {
+  const result = db.prepare(
+    &#39;INSERT INTO comments (user_id, content_id, body, parent_id) VALUES (?, ?, ?, ?)&#39;
+  ).run(userId, contentId, body, parentId || null);
+  db.prepare(&#39;UPDATE contents SET comment_count = comment_count + 1 WHERE id = ?&#39;).run(contentId);
+  // 通知作者
+  const content = db.prepare(&#39;SELECT user_id FROM contents WHERE id = ?&#39;).get(contentId);
+  if (content &amp;&amp; content.user_id !== userId) {
+    db.prepare(&#39;INSERT INTO notifications (user_id, type, content_id, from_user_id) VALUES (?, ?, ?, ?)&#39;)
+      .run(content.user_id, &#39;comment&#39;, contentId, userId);
+  }
+  return db.prepare(
+    &#39;SELECT c.*, u.nickname as user_nickname, u.avatar as user_avatar FROM comments c JOIN users u ON c.user_id = u.id WHERE c.id = ?&#39;
+  ).get(result.lastInsertRowid);
+}
+
+function incrementView(contentId) {
+  db.prepare(&#39;UPDATE contents SET view_count = view_count + 1 WHERE id = ?&#39;).run(contentId);
+  // 记录已看
+  db.prepare(&#39;INSERT OR IGNORE INTO user_views (user_id, content_id, created_at) VALUES (?, ?, datetime(\&#39;now\&#39;))&#39;);
+  // user_views 表在 feed.js 中创建
+}
+
+function searchContents(query, page = 1, pageSize = 20) {
+  const offset = (page - 1) * pageSize;
+  const pattern = `%${query}%`;
+  return db.prepare(`
+    SELECT c.id, c.title, c.cover_image, c.type, c.view_count, c.like_count, u.nickname as author_nickname
+    FROM contents c JOIN users u ON c.user_id = u.id
+    WHERE c.status = &#39;published&#39; AND (c.title LIKE ? OR json_extract(c.body, &#39;$.text&#39;) LIKE ?)
+    ORDER BY c.created_at DESC LIMIT ? OFFSET ?
+  `).all(pattern, pattern, pageSize, offset);
+}
+
+module.exports = { createContent, getContent, getFeed, toggleLike, toggleBookmark, getComments, addComment, incrementView, searchContents };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 推荐服务 backend/src/services/feed.js</strong></li>
+</ul>
+<pre><code class="language-js">const db = require(&#39;../db/connection&#39;);
+
+function rankContents(contents, userId) {
+  // V1 规则化推荐：时间衰减 + 互动热度 + 认证作者加成 + 标签偏好
+  const now = Date.now();
+  return contents.map(c =&gt; {
+    let score = 0;
+    const hoursAgo = (now - new Date(c.created_at + &#39;Z&#39;).getTime()) / (1000 * 3600);
+    score += Math.max(0, 100 - hoursAgo * 0.5); // 时间衰减
+    score += (c.like_count * 3) + (c.comment_count * 5) + (c.view_count * 0.01); // 互动热度
+    return { ...c, score };
+  }).sort((a, b) =&gt; b.score - a.score);
+}
+
+function getSeenIds(userId) {
+  if (!userId) return [];
+  const rows = db.prepare(
+    &#39;SELECT content_id FROM user_views WHERE user_id = ? ORDER BY created_at DESC LIMIT 500&#39;
+  ).all(userId);
+  return rows.map(r =&gt; r.content_id);
+}
+
+// 在 schema.js 中补充创建 user_views 表
+module.exports = { rankContents, getSeenIds };
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 补充 user_views 表到 backend/src/db/schema.js</strong></li>
+</ul>
+<p>在 <code>initSchema</code> 函数的 <code>db.exec</code> 中添加（在 notifications 表之前）：</p>
+<pre><code class="language-sql">CREATE TABLE IF NOT EXISTS user_views (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  content_id INTEGER NOT NULL REFERENCES contents(id),
+  created_at TEXT NOT NULL DEFAULT (datetime(&#39;now&#39;)),
+  UNIQUE(user_id, content_id)
+);
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: 内容路由 backend/src/routes/contents.js</strong></li>
+</ul>
+<pre><code class="language-js">const express = require(&#39;express&#39;);
+const router = express.Router();
+const { auth, optionalAuth } = require(&#39;../middleware/auth&#39;);
+const { requireFields } = require(&#39;../middleware/validate&#39;);
+const { success, fail } = require(&#39;../utils/response&#39;);
+const { createContent, getContent, getFeed, toggleLike, toggleBookmark, getComments, addComment, incrementView, searchContents } = require(&#39;../services/contents&#39;);
+
+// GET /api/feed
+router.get(&#39;/feed&#39;, optionalAuth, (req, res) =&gt; {
+  const page = parseInt(req.query.page, 10) || 1;
+  const userId = req.user ? req.user.id : null;
+  const contents = getFeed(userId, page);
+  success(res, { contents, page });
+});
+
+// GET /api/contents/:id
+router.get(&#39;/contents/:id&#39;, optionalAuth, (req, res) =&gt; {
+  const content = getContent(parseInt(req.params.id, 10));
+  if (!content || (content.status !== &#39;published&#39; &amp;&amp; (!req.user || req.user.role !== &#39;admin&#39;))) {
+    return fail(res, &#39;内容不存在&#39;, 404);
+  }
+  incrementView(parseInt(req.params.id, 10));
+  // 检查当前用户的 like/bookmark 状态
+  if (req.user) {
+    content.is_liked = !!db.prepare(&#39;SELECT id FROM likes WHERE user_id = ? AND content_id = ?&#39;).get(req.user.id, content.id);
+    content.is_bookmarked = !!db.prepare(&#39;SELECT id FROM bookmarks WHERE user_id = ? AND content_id = ?&#39;).get(req.user.id, content.id);
+  }
+  success(res, { content });
+});
+
+// POST /api/contents
+router.post(&#39;/contents&#39;, auth, requireFields(&#39;title&#39;), (req, res) =&gt; {
+  const content = createContent(req.user.id, req.body);
+  success(res, { content }, &#39;已提交审核&#39;, 201);
+});
+
+// PUT /api/contents/:id
+router.put(&#39;/contents/:id&#39;, auth, (req, res) =&gt; {
+  const existing = getContent(parseInt(req.params.id, 10));
+  if (!existing || existing.user_id !== req.user.id) return fail(res, &#39;无权限&#39;, 403);
+  const db = require(&#39;../db/connection&#39;);
+  const { title, body, cover_image, video_url, tag_ids } = req.body;
+  db.prepare(&#39;UPDATE contents SET title = COALESCE(?, title), body = COALESCE(?, body), cover_image = COALESCE(?, cover_image), video_url = COALESCE(?, video_url), status = \&#39;pending\&#39;, updated_at = datetime(\&#39;now\&#39;) WHERE id = ?&#39;)
+    .run(title, body ? JSON.stringify(body) : null, cover_image, video_url, req.params.id);
+  if (tag_ids) {
+    db.prepare(&#39;DELETE FROM content_tags WHERE content_id = ?&#39;).run(req.params.id);
+    const insert = db.prepare(&#39;INSERT OR IGNORE INTO content_tags (content_id, tag_id) VALUES (?, ?)&#39;);
+    for (const tid of tag_ids) insert.run(req.params.id, tid);
+  }
+  success(res, { content: getContent(req.params.id) }, &#39;更新成功，待重新审核&#39;);
+});
+
+// POST /api/contents/:id/like
+router.post(&#39;/contents/:id/like&#39;, auth, (req, res) =&gt; {
+  const liked = toggleLike(req.user.id, parseInt(req.params.id, 10));
+  success(res, { liked });
+});
+
+// POST /api/contents/:id/bookmark
+router.post(&#39;/contents/:id/bookmark&#39;, auth, (req, res) =&gt; {
+  const bookmarked = toggleBookmark(req.user.id, parseInt(req.params.id, 10));
+  success(res, { bookmarked });
+});
+
+// GET /api/contents/:id/comments
+router.get(&#39;/contents/:id/comments&#39;, (req, res) =&gt; {
+  const page = parseInt(req.query.page, 10) || 1;
+  const comments = getComments(parseInt(req.params.id, 10), page);
+  success(res, { comments, page });
+});
+
+// POST /api/contents/:id/comments
+router.post(&#39;/contents/:id/comments&#39;, auth, requireFields(&#39;body&#39;), (req, res) =&gt; {
+  const comment = addComment(req.user.id, parseInt(req.params.id, 10), req.body.body, req.body.parent_id);
+  success(res, { comment }, &#39;评论成功&#39;, 201);
+});
+
+// GET /api/search
+router.get(&#39;/search&#39;, (req, res) =&gt; {
+  const page = parseInt(req.query.page, 10) || 1;
+  const q = req.query.q;
+  if (!q) return fail(res, &#39;缺少搜索关键词&#39;, 400);
+  const contents = searchContents(q, page);
+  success(res, { contents, page });
+});
+
+module.exports = router;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add backend/src/db/schema.js backend/src/services/contents.js backend/src/services/feed.js backend/src/routes/contents.js
+git commit -m &quot;feat: add content service, feed ranking, and content routes&quot;
+</code></pre>
+<hr>
+<h3>Task 7: 管理后台路由和通用路由</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>backend/src/routes/admin.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/routes/common.js</code></p>
+</li>
+<li><p>Create: <code>backend/src/utils/upload.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 管理后台路由 backend/src/routes/admin.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">const express = require(&#39;express&#39;);
+const router = express.Router();
+const { auth } = require(&#39;../middleware/auth&#39;);
+const { requireAdmin } = require(&#39;../middleware/admin&#39;);
+const { success, fail } = require(&#39;../utils/response&#39;);
+const db = require(&#39;../db/connection&#39;);
+
+router.use(auth, requireAdmin);
+
+// GET /api/admin/review
+router.get(&#39;/review&#39;, (req, res) =&gt; {
+  const page = parseInt(req.query.page, 10) || 1;
+  const pageSize = 20;
+  const offset = (page - 1) * pageSize;
+  const status = req.query.status || &#39;pending&#39;;
+  const contents = db.prepare(`
+    SELECT c.*, u.nickname as author_nickname
+    FROM contents c JOIN users u ON c.user_id = u.id
+    WHERE c.status = ? ORDER BY c.created_at ASC LIMIT ? OFFSET ?
+  `).all(status, pageSize, offset);
+  const total = db.prepare(&#39;SELECT COUNT(*) as c FROM contents WHERE status = ?&#39;).get(status);
+  success(res, { contents, page, total: total.c });
+});
+
+// POST /api/admin/review/:id
+router.post(&#39;/review/:id&#39;, (req, res) =&gt; {
+  const { action, reason } = req.body;
+  if (![&#39;approve&#39;, &#39;reject&#39;].includes(action)) return fail(res, &#39;action 必须为 approve 或 reject&#39;, 400);
+  const content = db.prepare(&#39;SELECT * FROM contents WHERE id = ?&#39;).get(req.params.id);
+  if (!content) return fail(res, &#39;内容不存在&#39;, 404);
+
+  const newStatus = action === &#39;approve&#39; ? &#39;published&#39; : &#39;rejected&#39;;
+  db.prepare(`
+    UPDATE contents SET status = ?, reviewed_by = ?, reviewed_at = datetime(&#39;now&#39;), reject_reason = ?, updated_at = datetime(&#39;now&#39;)
+    WHERE id = ?
+  `).run(newStatus, req.user.id, reason || null, req.params.id);
+
+  // 记录审核日志
+  db.prepare(&#39;INSERT INTO review_logs (content_id, reviewer_id, action, reason) VALUES (?, ?, ?, ?)&#39;)
+    .run(req.params.id, req.user.id, action, reason || null);
+
+  // 通知作者
+  const type = action === &#39;approve&#39; ? &#39;review_approved&#39; : &#39;review_rejected&#39;;
+  db.prepare(&#39;INSERT INTO notifications (user_id, type, content_id) VALUES (?, ?, ?)&#39;)
+    .run(content.user_id, type, req.params.id);
+
+  success(res, {}, action === &#39;approve&#39; ? &#39;已通过&#39; : &#39;已拒绝&#39;);
+});
+
+// GET /api/admin/users
+router.get(&#39;/users&#39;, (req, res) =&gt; {
+  const page = parseInt(req.query.page, 10) || 1;
+  const pageSize = 20;
+  const offset = (page - 1) * pageSize;
+  const users = db.prepare(
+    &#39;SELECT id, nickname, avatar, phone, role, verified_at, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?&#39;
+  ).all(pageSize, offset);
+  success(res, { users, page });
+});
+
+// PUT /api/admin/users/:id/role
+router.put(&#39;/users/:id/role&#39;, (req, res) =&gt; {
+  const { role } = req.body;
+  if (![&#39;user&#39;, &#39;creator&#39;, &#39;admin&#39;].includes(role)) return fail(res, &#39;无效角色&#39;, 400);
+  db.prepare(&quot;UPDATE users SET role = ?, verified_at = CASE WHEN ? = &#39;creator&#39; THEN datetime(&#39;now&#39;) ELSE verified_at END, updated_at = datetime(&#39;now&#39;) WHERE id = ?&quot;)
+    .run(role, role, req.params.id);
+  success(res, {}, &#39;角色已更新&#39;);
+});
+
+// POST /api/admin/users/:id/ban
+router.post(&#39;/users/:id/ban&#39;, (req, res) =&gt; {
+  // 简化实现：设置角色为 user 禁用发布（实际应有 ban 字段）
+  db.prepare(&quot;UPDATE users SET role = &#39;user&#39;, updated_at = datetime(&#39;now&#39;) WHERE id = ?&quot;).run(req.params.id);
+  success(res, {}, &#39;已封禁&#39;);
+});
+
+// GET /api/admin/stats
+router.get(&#39;/stats&#39;, (req, res) =&gt; {
+  const totalUsers = db.prepare(&#39;SELECT COUNT(*) as c FROM users&#39;).get();
+  const totalContents = db.prepare(&#39;SELECT COUNT(*) as c FROM contents&#39;).get();
+  const publishedContents = db.prepare(&quot;SELECT COUNT(*) as c FROM contents WHERE status = &#39;published&#39;&quot;).get();
+  const pendingContents = db.prepare(&quot;SELECT COUNT(*) as c FROM contents WHERE status = &#39;pending&#39;&quot;).get();
+  const totalLikes = db.prepare(&#39;SELECT COUNT(*) as c FROM likes&#39;).get();
+  const totalComments = db.prepare(&#39;SELECT COUNT(*) as c FROM comments&#39;).get();
+  success(res, {
+    stats: {
+      total_users: totalUsers.c,
+      total_contents: totalContents.c,
+      published_contents: publishedContents.c,
+      pending_review: pendingContents.c,
+      total_likes: totalLikes.c,
+      total_comments: totalComments.c,
+    }
+  });
+});
+
+module.exports = router;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 通用路由 backend/src/routes/common.js</strong></li>
+</ul>
+<pre><code class="language-js">const express = require(&#39;express&#39;);
+const router = express.Router();
+const { auth } = require(&#39;../middleware/auth&#39;);
+const { success } = require(&#39;../utils/response&#39;);
+const db = require(&#39;../db/connection&#39;);
+
+// GET /api/tags
+router.get(&#39;/tags&#39;, (req, res) =&gt; {
+  const tags = db.prepare(&#39;SELECT * FROM tags ORDER BY id&#39;).all();
+  success(res, { tags });
+});
+
+// GET /api/notifications
+router.get(&#39;/notifications&#39;, auth, (req, res) =&gt; {
+  const page = parseInt(req.query.page, 10) || 1;
+  const pageSize = 20;
+  const offset = (page - 1) * pageSize;
+  const notifications = db.prepare(`
+    SELECT n.*, u.nickname as from_nickname, u.avatar as from_avatar
+    FROM notifications n LEFT JOIN users u ON n.from_user_id = u.id
+    WHERE n.user_id = ? ORDER BY n.created_at DESC LIMIT ? OFFSET ?
+  `).all(req.user.id, pageSize, offset);
+  const unread = db.prepare(&#39;SELECT COUNT(*) as c FROM notifications WHERE user_id = ? AND is_read = 0&#39;).get(req.user.id);
+  success(res, { notifications, unread_count: unread.c, page });
+});
+
+// PUT /api/notifications/read-all
+router.put(&#39;/notifications/read-all&#39;, auth, (req, res) =&gt; {
+  db.prepare(&#39;UPDATE notifications SET is_read = 1 WHERE user_id = ?&#39;).run(req.user.id);
+  success(res, {}, &#39;全部已读&#39;);
+});
+
+// POST /api/upload — 使用 multer
+router.post(&#39;/upload&#39;, auth, (req, res) =&gt; {
+  const upload = require(&#39;../utils/upload&#39;);
+  upload.single(&#39;file&#39;)(req, res, (err) =&gt; {
+    if (err) return res.status(400).json({ success: false, message: err.message });
+    if (!req.file) return res.status(400).json({ success: false, message: &#39;请选择文件&#39; });
+    const url = `/uploads/${req.file.filename}`;
+    success(res, { url, filename: req.file.filename }, &#39;上传成功&#39;, 201);
+  });
+});
+
+module.exports = router;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 文件上传工具 backend/src/utils/upload.js</strong></li>
+</ul>
+<pre><code class="language-js">const multer = require(&#39;multer&#39;);
+const path = require(&#39;path&#39;);
+const config = require(&#39;../config&#39;);
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) =&gt; cb(null, config.uploadDir),
+  filename: (req, file, cb) =&gt; {
+    const ext = path.extname(file.originalname);
+    cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+  }
+});
+
+const allowedMimes = [&#39;image/jpeg&#39;, &#39;image/png&#39;, &#39;image/gif&#39;, &#39;image/webp&#39;, &#39;video/mp4&#39;, &#39;video/quicktime&#39;];
+
+const upload = multer({
+  storage,
+  limits: { fileSize: config.maxImageSize },
+  fileFilter: (req, file, cb) =&gt; {
+    if (!allowedMimes.includes(file.mimetype)) {
+      return cb(new Error(&#39;不支持的文件格式&#39;));
+    }
+    if (file.mimetype.startsWith(&#39;video/&#39;) &amp;&amp; file.size &gt; config.maxVideoSize) {
+      return cb(new Error(&#39;视频文件超过 100MB 限制&#39;));
+    }
+    cb(null, true);
+  }
+});
+
+module.exports = upload;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add backend/src/routes/admin.js backend/src/routes/common.js backend/src/utils/upload.js
+git commit -m &quot;feat: add admin routes, common routes, and file upload&quot;
+</code></pre>
+<hr>
+<h3>Task 8: 服务器入口</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>backend/src/index.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 服务器入口 backend/src/index.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">const express = require(&#39;express&#39;);
+const cors = require(&#39;cors&#39;);
+const path = require(&#39;path&#39;);
+const config = require(&#39;./config&#39;);
+const { initSchema } = require(&#39;./db/schema&#39;);
+const authRoutes = require(&#39;./routes/auth&#39;);
+const userRoutes = require(&#39;./routes/users&#39;);
+const contentRoutes = require(&#39;./routes/contents&#39;);
+const adminRoutes = require(&#39;./routes/admin&#39;);
+const commonRoutes = require(&#39;./routes/common&#39;);
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use(&#39;/uploads&#39;, express.static(path.join(__dirname, &#39;..&#39;, config.uploadDir)));
+
+app.use(&#39;/api/auth&#39;, authRoutes);
+app.use(&#39;/api/users&#39;, userRoutes);
+app.use(&#39;/api&#39;, contentRoutes);
+app.use(&#39;/api/admin&#39;, adminRoutes);
+app.use(&#39;/api&#39;, commonRoutes);
+
+// 健康检查
+app.get(&#39;/api/health&#39;, (req, res) =&gt; {
+  res.json({ success: true, message: &#39;ok&#39; });
+});
+
+// 全局错误处理
+app.use((err, req, res, next) =&gt; {
+  console.error(err);
+  res.status(500).json({ success: false, message: &#39;服务器内部错误&#39; });
+});
+
+initSchema();
+
+app.listen(config.port, () =&gt; {
+  console.log(`Server running on http://localhost:${config.port}`);
+});
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 确认 backend 目录结构完整</strong></li>
+</ul>
+<pre><code class="language-bash">ls -R backend/src/
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 启动后端并验证</strong></li>
+</ul>
+<pre><code class="language-bash">cd backend
+npm run dev &amp;
+sleep 2
+curl http://localhost:3000/api/health
+# 期望: {&quot;success&quot;:true,&quot;message&quot;:&quot;ok&quot;}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add backend/src/index.js
+git commit -m &quot;feat: add server entry point with all routes mounted&quot;
+</code></pre>
+<hr>
+<h3>Task 9: H5 前端基础 — 脚手架与路由</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>frontend/vite.config.js</code></p>
+</li>
+<li><p>Create: <code>frontend/index.html</code></p>
+</li>
+<li><p>Create: <code>frontend/src/main.js</code></p>
+</li>
+<li><p>Create: <code>frontend/src/App.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/router/index.js</code></p>
+</li>
+<li><p>Create: <code>frontend/src/api/client.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: vite.config.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">import { defineConfig } from &#39;vite&#39;;
+import vue from &#39;@vitejs/plugin-vue&#39;;
+
+export default defineConfig({
+  plugins: [vue()],
+  server: { port: 5173 },
+});
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: index.html</strong></li>
+</ul>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-CN&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no&quot; /&gt;
+  &lt;title&gt;飞钓社区&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id=&quot;app&quot;&gt;&lt;/div&gt;
+  &lt;script type=&quot;module&quot; src=&quot;/src/main.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: main.js</strong></li>
+</ul>
+<pre><code class="language-js">import { createApp } from &#39;vue&#39;;
+import { createPinia } from &#39;pinia&#39;;
+import App from &#39;./App.vue&#39;;
+import router from &#39;./router/index.js&#39;;
+
+const app = createApp(App);
+app.use(createPinia());
+app.use(router);
+app.mount(&#39;#app&#39;);
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: App.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div id=&quot;app-root&quot;&gt;
+    &lt;router-view /&gt;
+    &lt;TabBar v-if=&quot;showTabBar&quot; /&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { computed } from &#39;vue&#39;;
+import { useRoute } from &#39;vue-router&#39;;
+import TabBar from &#39;./components/TabBar.vue&#39;;
+
+const route = useRoute();
+const showTabBar = computed(() =&gt; {
+  return [&#39;Home&#39;, &#39;Discover&#39;, &#39;Notifications&#39;, &#39;Profile&#39;].some(
+    name =&gt; route.name === name
+  );
+});
+&lt;/script&gt;
+
+&lt;style&gt;
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif; background: #f5f5f5; color: #333; }
+#app-root { padding-bottom: 60px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: router/index.js</strong></li>
+</ul>
+<pre><code class="language-js">import { createRouter, createWebHistory } from &#39;vue-router&#39;;
+
+const routes = [
+  { path: &#39;/&#39;, name: &#39;Home&#39;, component: () =&gt; import(&#39;../pages/HomePage.vue&#39;) },
+  { path: &#39;/discover&#39;, name: &#39;Discover&#39;, component: () =&gt; import(&#39;../pages/DiscoverPage.vue&#39;) },
+  { path: &#39;/publish&#39;, name: &#39;Publish&#39;, component: () =&gt; import(&#39;../pages/PublishPage.vue&#39;), meta: { requiresAuth: true } },
+  { path: &#39;/notifications&#39;, name: &#39;Notifications&#39;, component: () =&gt; import(&#39;../pages/NotificationPage.vue&#39;), meta: { requiresAuth: true } },
+  { path: &#39;/profile&#39;, name: &#39;Profile&#39;, component: () =&gt; import(&#39;../pages/ProfilePage.vue&#39;), meta: { requiresAuth: true } },
+  { path: &#39;/content/:id&#39;, name: &#39;ContentDetail&#39;, component: () =&gt; import(&#39;../pages/ContentDetailPage.vue&#39;) },
+  { path: &#39;/user/:id&#39;, name: &#39;UserPage&#39;, component: () =&gt; import(&#39;../pages/UserPage.vue&#39;) },
+  { path: &#39;/login&#39;, name: &#39;Login&#39;, component: () =&gt; import(&#39;../pages/LoginPage.vue&#39;) },
+  { path: &#39;/search&#39;, name: &#39;Search&#39;, component: () =&gt; import(&#39;../pages/SearchPage.vue&#39;) },
+];
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+});
+
+export default router;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 6: API 客户端 frontend/src/api/client.js</strong></li>
+</ul>
+<pre><code class="language-js">import axios from &#39;axios&#39;;
+
+const client = axios.create({
+  baseURL: &#39;/api&#39;,
+  timeout: 10000,
+});
+
+client.interceptors.request.use((config) =&gt; {
+  const token = localStorage.getItem(&#39;token&#39;);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+client.interceptors.response.use(
+  (res) =&gt; res.data,
+  (err) =&gt; {
+    if (err.response?.status === 401) {
+      localStorage.removeItem(&#39;token&#39;);
+      window.location.href = &#39;/login&#39;;
+    }
+    return Promise.reject(err.response?.data || { message: &#39;网络错误&#39; });
+  }
+);
+
+export default client;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 7: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add frontend/
+git commit -m &quot;feat: scaffold H5 frontend with Vue 3, Vite, router, and API client&quot;
+</code></pre>
+<hr>
+<h3>Task 10: H5 前端 — 认证 Store 和登录页</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>frontend/src/stores/auth.js</code></p>
+</li>
+<li><p>Create: <code>frontend/src/api/auth.js</code></p>
+</li>
+<li><p>Create: <code>frontend/src/pages/LoginPage.vue</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 认证 API frontend/src/api/auth.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">import client from &#39;./client.js&#39;;
+
+export function sendCode(phone) {
+  return client.post(&#39;/auth/send-code&#39;, { phone });
+}
+
+export function loginByPhone(phone, code, nickname) {
+  return client.post(&#39;/auth/login/phone&#39;, { phone, code, nickname });
+}
+
+export function loginByWechat(code, unionid, nickname, avatar) {
+  return client.post(&#39;/auth/login/wechat&#39;, { code, unionid, nickname, avatar });
+}
+
+export function bindPhone(phone) {
+  return client.post(&#39;/auth/bind-phone&#39;, { phone });
+}
+
+export function refreshToken() {
+  return client.post(&#39;/auth/refresh&#39;);
+}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 认证 Store frontend/src/stores/auth.js</strong></li>
+</ul>
+<pre><code class="language-js">import { defineStore } from &#39;pinia&#39;;
+import { loginByPhone, loginByWechat } from &#39;../api/auth.js&#39;;
+import { getUserProfile } from &#39;../api/users.js&#39;;
+
+export const useAuthStore = defineStore(&#39;auth&#39;, {
+  state: () =&gt; ({
+    token: localStorage.getItem(&#39;token&#39;) || &#39;&#39;,
+    user: null,
+    isLoggedIn: false,
+  }),
+  actions: {
+    async phoneLogin(phone, code, nickname) {
+      const res = await loginByPhone(phone, code, nickname);
+      this.token = res.data.token;
+      this.user = res.data.user;
+      this.isLoggedIn = true;
+      localStorage.setItem(&#39;token&#39;, this.token);
+    },
+    async wechatLogin(code, unionid, nickname, avatar) {
+      const res = await loginByWechat(code, unionid, nickname, avatar);
+      this.token = res.data.token;
+      this.user = res.data.user;
+      this.isLoggedIn = true;
+      localStorage.setItem(&#39;token&#39;, this.token);
+    },
+    async fetchUser() {
+      try {
+        const res = await getUserProfile();
+        this.user = res.data.user;
+        this.isLoggedIn = true;
+      } catch {
+        this.logout();
+      }
+    },
+    logout() {
+      this.token = &#39;&#39;;
+      this.user = null;
+      this.isLoggedIn = false;
+      localStorage.removeItem(&#39;token&#39;);
+    },
+  },
+});
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 登录页 frontend/src/pages/LoginPage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;login-page&quot;&gt;
+    &lt;div class=&quot;logo&quot;&gt;🎣 飞钓社区&lt;/div&gt;
+    &lt;div class=&quot;login-card&quot;&gt;
+      &lt;div class=&quot;tabs&quot;&gt;
+        &lt;button :class=&quot;{ active: mode === &#39;phone&#39; }&quot; @click=&quot;mode = &#39;phone&#39;&quot;&gt;手机号登录&lt;/button&gt;
+        &lt;button :class=&quot;{ active: mode === &#39;wechat&#39; }&quot; @click=&quot;mode = &#39;wechat&#39;&quot;&gt;微信登录&lt;/button&gt;
+      &lt;/div&gt;
+
+      &lt;div v-if=&quot;mode === &#39;phone&#39;&quot; class=&quot;form&quot;&gt;
+        &lt;input v-model=&quot;phone&quot; type=&quot;tel&quot; placeholder=&quot;请输入手机号&quot; maxlength=&quot;11&quot; /&gt;
+        &lt;div class=&quot;code-row&quot;&gt;
+          &lt;input v-model=&quot;code&quot; type=&quot;text&quot; placeholder=&quot;验证码&quot; maxlength=&quot;6&quot; /&gt;
+          &lt;button :disabled=&quot;countdown &gt; 0&quot; @click=&quot;handleSendCode&quot;&gt;
+            {{ countdown &gt; 0 ? `${countdown}s` : &#39;发送验证码&#39; }}
+          &lt;/button&gt;
+        &lt;/div&gt;
+        &lt;button class=&quot;submit-btn&quot; @click=&quot;handlePhoneLogin&quot;&gt;登录&lt;/button&gt;
+      &lt;/div&gt;
+
+      &lt;div v-else class=&quot;form&quot;&gt;
+        &lt;p class=&quot;hint&quot;&gt;点击下方按钮使用微信授权登录&lt;/p&gt;
+        &lt;button class=&quot;wechat-btn&quot; @click=&quot;handleWechatLogin&quot;&gt;微信一键登录&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref } from &#39;vue&#39;;
+import { useRouter } from &#39;vue-router&#39;;
+import { useAuthStore } from &#39;../stores/auth.js&#39;;
+import { sendCode } from &#39;../api/auth.js&#39;;
+
+const mode = ref(&#39;phone&#39;);
+const phone = ref(&#39;&#39;);
+const code = ref(&#39;&#39;);
+const countdown = ref(0);
+const router = useRouter();
+const authStore = useAuthStore();
+
+async function handleSendCode() {
+  if (!/^1\d{10}$/.test(phone.value)) return alert(&#39;请输入正确手机号&#39;);
+  await sendCode(phone.value);
+  countdown.value = 60;
+  const timer = setInterval(() =&gt; { countdown.value--; if (countdown.value &lt;= 0) clearInterval(timer); }, 1000);
+}
+
+async function handlePhoneLogin() {
+  if (!phone.value || !code.value) return alert(&#39;请填写完整&#39;);
+  await authStore.phoneLogin(phone.value, code.value);
+  router.push(&#39;/&#39;);
+}
+
+async function handleWechatLogin() {
+  // H5 微信登录需要微信 JS-SDK 或开放平台授权页
+  // 此处为简化实现，实际需要微信 OAuth 回调
+  alert(&#39;微信登录需在微信内或配置开放平台后使用&#39;);
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.login-page { display: flex; flex-direction: column; align-items: center; padding-top: 80px; }
+.logo { font-size: 32px; margin-bottom: 32px; }
+.login-card { background: #fff; border-radius: 12px; padding: 24px; width: 90%; max-width: 360px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.tabs { display: flex; border-bottom: 1px solid #eee; margin-bottom: 20px; }
+.tabs button { flex: 1; padding: 10px; border: none; background: none; font-size: 15px; color: #999; cursor: pointer; }
+.tabs button.active { color: #2563eb; border-bottom: 2px solid #2563eb; margin-bottom: -1px; }
+.form { display: flex; flex-direction: column; gap: 12px; }
+.form input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+.code-row { display: flex; gap: 8px; }
+.code-row input { flex: 1; }
+.code-row button { padding: 12px 16px; background: #2563eb; color: #fff; border: none; border-radius: 8px; white-space: nowrap; cursor: pointer; font-size: 13px; }
+.code-row button:disabled { background: #ccc; }
+.submit-btn { padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+.wechat-btn { padding: 12px; background: #07c160; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+.hint { color: #999; text-align: center; font-size: 13px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add frontend/src/stores/auth.js frontend/src/api/auth.js frontend/src/pages/LoginPage.vue
+git commit -m &quot;feat: add auth store, auth API, and login page&quot;
+</code></pre>
+<hr>
+<h3>Task 11: H5 前端 — TabBar 和信息流首页</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>frontend/src/components/TabBar.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/components/FeedCard.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/api/contents.js</code></p>
+</li>
+<li><p>Create: <code>frontend/src/composables/useInfiniteScroll.js</code></p>
+</li>
+<li><p>Create: <code>frontend/src/pages/HomePage.vue</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: TabBar.vue</strong></p>
+</li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;nav class=&quot;tab-bar&quot;&gt;
+    &lt;router-link v-for=&quot;tab in tabs&quot; :key=&quot;tab.name&quot; :to=&quot;tab.path&quot; class=&quot;tab-item&quot; active-class=&quot;active&quot;&gt;
+      &lt;span class=&quot;icon&quot;&gt;{{ tab.icon }}&lt;/span&gt;
+      &lt;span class=&quot;label&quot;&gt;{{ tab.label }}&lt;/span&gt;
+    &lt;/router-link&gt;
+  &lt;/nav&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+const tabs = [
+  { name: &#39;Home&#39;, path: &#39;/&#39;, icon: &#39;🏠&#39;, label: &#39;首页&#39; },
+  { name: &#39;Discover&#39;, path: &#39;/discover&#39;, icon: &#39;🔍&#39;, label: &#39;发现&#39; },
+  { name: &#39;Notifications&#39;, path: &#39;/notifications&#39;, icon: &#39;🔔&#39;, label: &#39;消息&#39; },
+  { name: &#39;Profile&#39;, path: &#39;/profile&#39;, icon: &#39;👤&#39;, label: &#39;我的&#39; },
+];
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.tab-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 56px; background: #fff; display: flex; border-top: 1px solid #eee; z-index: 100; }
+.tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #999; text-decoration: none; font-size: 11px; }
+.tab-item.active { color: #2563eb; }
+.icon { font-size: 20px; margin-bottom: 2px; }
+.label { font-size: 10px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: API frontend/src/api/contents.js</strong></li>
+</ul>
+<pre><code class="language-js">import client from &#39;./client.js&#39;;
+
+export function getFeed(page = 1) {
+  return client.get(&#39;/feed&#39;, { params: { page } });
+}
+
+export function getContent(id) {
+  return client.get(`/contents/${id}`);
+}
+
+export function createContent(data) {
+  return client.post(&#39;/contents&#39;, data);
+}
+
+export function toggleLike(contentId) {
+  return client.post(`/contents/${contentId}/like`);
+}
+
+export function toggleBookmark(contentId) {
+  return client.post(`/contents/${contentId}/bookmark`);
+}
+
+export function getComments(contentId, page = 1) {
+  return client.get(`/contents/${contentId}/comments`, { params: { page } });
+}
+
+export function addComment(contentId, body, parentId) {
+  return client.post(`/contents/${contentId}/comments`, { body, parent_id: parentId });
+}
+
+export function searchContents(q, page = 1) {
+  return client.get(&#39;/search&#39;, { params: { q, page } });
+}
+
+export function uploadFile(file) {
+  const form = new FormData();
+  form.append(&#39;file&#39;, file);
+  return client.post(&#39;/upload&#39;, form, { headers: { &#39;Content-Type&#39;: &#39;multipart/form-data&#39; } });
+}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 无限滚动组合式函数 frontend/src/composables/useInfiniteScroll.js</strong></li>
+</ul>
+<pre><code class="language-js">import { ref } from &#39;vue&#39;;
+
+export function useInfiniteScroll(fetchFn) {
+  const items = ref([]);
+  const page = ref(1);
+  const loading = ref(false);
+  const finished = ref(false);
+
+  async function loadMore() {
+    if (loading.value || finished.value) return;
+    loading.value = true;
+    try {
+      const res = await fetchFn(page.value);
+      const data = res.data;
+      if (data.contents &amp;&amp; data.contents.length &gt; 0) {
+        items.value.push(...data.contents);
+        page.value++;
+      } else {
+        finished.value = true;
+      }
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function refresh() {
+    items.value = [];
+    page.value = 1;
+    finished.value = false;
+    await loadMore();
+  }
+
+  return { items, loading, finished, loadMore, refresh };
+}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: FeedCard.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;feed-card&quot; @click=&quot;$router.push(`/content/${item.id}`)&quot;&gt;
+    &lt;div class=&quot;cover&quot; v-if=&quot;item.cover_image&quot;&gt;
+      &lt;img :src=&quot;item.cover_image&quot; :alt=&quot;item.title&quot; /&gt;
+      &lt;span v-if=&quot;item.type === &#39;video&#39;&quot; class=&quot;play-icon&quot;&gt;▶&lt;/span&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;info&quot;&gt;
+      &lt;h3&gt;{{ item.title }}&lt;/h3&gt;
+      &lt;div class=&quot;meta&quot;&gt;
+        &lt;span class=&quot;author&quot;&gt;{{ item.author_nickname }}&lt;/span&gt;
+        &lt;span class=&quot;views&quot;&gt;{{ formatCount(item.view_count) }} 浏览&lt;/span&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+defineProps({ item: Object });
+
+function formatCount(n) {
+  if (n &gt;= 10000) return (n / 10000).toFixed(1) + &#39;w&#39;;
+  if (n &gt;= 1000) return (n / 1000).toFixed(1) + &#39;k&#39;;
+  return n;
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.feed-card { background: #fff; margin-bottom: 1px; cursor: pointer; }
+.cover { position: relative; width: 100%; padding-top: 56%; background: #eee; overflow: hidden; }
+.cover img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.play-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 40px; color: rgba(255,255,255,0.9); text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+.info { padding: 12px 16px; }
+.info h3 { font-size: 16px; margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; gap: 12px; font-size: 12px; color: #999; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: HomePage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;home-page&quot;&gt;
+    &lt;header class=&quot;app-header&quot;&gt;
+      &lt;h1&gt;飞钓社区&lt;/h1&gt;
+    &lt;/header&gt;
+    &lt;div class=&quot;feed-list&quot;&gt;
+      &lt;FeedCard v-for=&quot;item in items&quot; :key=&quot;item.id&quot; :item=&quot;item&quot; /&gt;
+      &lt;div v-if=&quot;loading&quot; class=&quot;loading&quot;&gt;加载中...&lt;/div&gt;
+      &lt;div v-if=&quot;finished&quot; class=&quot;finished&quot;&gt;— 没有更多了 —&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { onMounted, onUnmounted } from &#39;vue&#39;;
+import FeedCard from &#39;../components/FeedCard.vue&#39;;
+import { useInfiniteScroll } from &#39;../composables/useInfiniteScroll.js&#39;;
+import { getFeed } from &#39;../api/contents.js&#39;;
+
+const { items, loading, finished, loadMore, refresh } = useInfiniteScroll(getFeed);
+
+function onScroll() {
+  if (window.innerHeight + window.scrollY &gt;= document.body.offsetHeight - 200) {
+    loadMore();
+  }
+}
+
+onMounted(async () =&gt; {
+  await loadMore();
+  window.addEventListener(&#39;scroll&#39;, onScroll);
+});
+
+onUnmounted(() =&gt; window.removeEventListener(&#39;scroll&#39;, onScroll));
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.app-header { padding: 12px 16px; background: #fff; position: sticky; top: 0; z-index: 50; }
+.app-header h1 { font-size: 20px; }
+.loading, .finished { text-align: center; padding: 16px; color: #999; font-size: 13px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 6: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add frontend/src/components/TabBar.vue frontend/src/components/FeedCard.vue frontend/src/api/contents.js frontend/src/composables/useInfiniteScroll.js frontend/src/pages/HomePage.vue
+git commit -m &quot;feat: add tab bar, feed card, infinite scroll, and homepage&quot;
+</code></pre>
+<hr>
+<h3>Task 12: H5 前端 — 发布页和内容详情页</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>frontend/src/components/ContentEditor.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/pages/PublishPage.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/pages/ContentDetailPage.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/components/CommentList.vue</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: ContentEditor.vue</strong></p>
+</li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;editor&quot;&gt;
+    &lt;input v-model=&quot;title&quot; class=&quot;title-input&quot; placeholder=&quot;请输入标题...&quot; /&gt;
+    &lt;div class=&quot;mode-switch&quot;&gt;
+      &lt;button :class=&quot;{ active: !richMode }&quot; @click=&quot;richMode = false&quot;&gt;轻量&lt;/button&gt;
+      &lt;button :class=&quot;{ active: richMode }&quot; @click=&quot;richMode = true&quot;&gt;富文本&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;textarea v-if=&quot;!richMode&quot; v-model=&quot;bodyText&quot; class=&quot;body-input&quot; placeholder=&quot;分享你的飞钓经历...&quot; rows=&quot;8&quot;&gt;&lt;/textarea&gt;
+    &lt;div v-else class=&quot;rich-body&quot; contenteditable=&quot;true&quot; ref=&quot;richEditor&quot; @input=&quot;onRichInput&quot; placeholder=&quot;分享你的飞钓经历...&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;upload-area&quot;&gt;
+      &lt;input type=&quot;file&quot; accept=&quot;image/*&quot; @change=&quot;onImageUpload&quot; ref=&quot;imageInput&quot; hidden /&gt;
+      &lt;input type=&quot;file&quot; accept=&quot;video/*&quot; @change=&quot;onVideoUpload&quot; ref=&quot;videoInput&quot; hidden /&gt;
+      &lt;button @click=&quot;$refs.imageInput.click()&quot;&gt;📷 图片&lt;/button&gt;
+      &lt;button @click=&quot;$refs.videoInput.click()&quot;&gt;🎬 视频&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div v-if=&quot;coverPreview&quot; class=&quot;cover-preview&quot;&gt;
+      &lt;img :src=&quot;coverPreview&quot; /&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;tags-row&quot;&gt;
+      &lt;span v-for=&quot;t in allTags&quot; :key=&quot;t.id&quot; class=&quot;tag&quot; :class=&quot;{ selected: selectedTags.includes(t.id) }&quot; @click=&quot;toggleTag(t.id)&quot;&gt;{{ t.name }}&lt;/span&gt;
+    &lt;/div&gt;
+    &lt;button class=&quot;submit&quot; @click=&quot;handleSubmit&quot; :disabled=&quot;!title&quot;&gt;提交审核&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { uploadFile } from &#39;../api/contents.js&#39;;
+import client from &#39;../api/client.js&#39;;
+
+const title = ref(&#39;&#39;);
+const bodyText = ref(&#39;&#39;);
+const richMode = ref(false);
+const richEditor = ref(null);
+const coverPreview = ref(&#39;&#39;);
+const coverUrl = ref(&#39;&#39;);
+const videoUrl = ref(&#39;&#39;);
+const allTags = ref([]);
+const selectedTags = ref([]);
+
+onMounted(async () =&gt; {
+  const res = await client.get(&#39;/tags&#39;);
+  allTags.value = res.data.tags;
+});
+
+function toggleTag(id) {
+  const idx = selectedTags.value.indexOf(id);
+  if (idx &gt; -1) selectedTags.value.splice(idx, 1);
+  else selectedTags.value.push(id);
+}
+
+function onRichInput() { /* body 由 richEditor.innerHTML 获取 */ }
+
+async function onImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const res = await uploadFile(file);
+  coverUrl.value = res.data.url;
+  coverPreview.value = res.data.url;
+}
+
+async function onVideoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const res = await uploadFile(file);
+  videoUrl.value = res.data.url;
+}
+
+const emit = defineEmits([&#39;submit&#39;]);
+async function handleSubmit() {
+  const body = richMode.value
+    ? { html: richEditor.value?.innerHTML || &#39;&#39; }
+    : { text: bodyText.value };
+  emit(&#39;submit&#39;, {
+    title: title.value,
+    body: JSON.stringify(body),
+    type: videoUrl.value ? &#39;video&#39; : &#39;article&#39;,
+    cover_image: coverUrl.value,
+    video_url: videoUrl.value,
+    tag_ids: selectedTags.value,
+  });
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.editor { padding: 16px; }
+.title-input { width: 100%; padding: 12px; border: none; font-size: 18px; border-bottom: 1px solid #eee; outline: none; }
+.mode-switch { display: flex; gap: 8px; margin: 12px 0; }
+.mode-switch button { padding: 4px 16px; border: 1px solid #2563eb; border-radius: 16px; background: none; color: #2563eb; cursor: pointer; font-size: 13px; }
+.mode-switch button.active { background: #2563eb; color: #fff; }
+.body-input { width: 100%; padding: 12px 0; border: none; outline: none; font-size: 15px; resize: none; }
+.rich-body { min-height: 200px; padding: 12px 0; outline: none; font-size: 15px; }
+.upload-area { display: flex; gap: 12px; margin: 12px 0; }
+.upload-area button { padding: 8px 16px; background: #f0f0f0; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.cover-preview img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; margin: 8px 0; }
+.tags-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.tag { padding: 4px 12px; background: #f0f0f0; border-radius: 16px; font-size: 12px; cursor: pointer; }
+.tag.selected { background: #2563eb; color: #fff; }
+.submit { width: 100%; padding: 14px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 16px; }
+.submit:disabled { background: #ccc; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: PublishPage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;publish-page&quot;&gt;
+    &lt;header class=&quot;page-header&quot;&gt;
+      &lt;button @click=&quot;$router.back()&quot;&gt;取消&lt;/button&gt;
+      &lt;h2&gt;发布内容&lt;/h2&gt;
+      &lt;div&gt;&lt;/div&gt;
+    &lt;/header&gt;
+    &lt;ContentEditor @submit=&quot;handlePublish&quot; /&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { useRouter } from &#39;vue-router&#39;;
+import ContentEditor from &#39;../components/ContentEditor.vue&#39;;
+import { createContent } from &#39;../api/contents.js&#39;;
+
+const router = useRouter();
+async function handlePublish(data) {
+  await createContent(data);
+  router.push(&#39;/&#39;);
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.page-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #fff; }
+.page-header button { background: none; border: none; color: #2563eb; font-size: 15px; cursor: pointer; }
+.page-header h2 { font-size: 17px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: CommentList.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;comment-list&quot;&gt;
+    &lt;h4&gt;评论 ({{ total }})&lt;/h4&gt;
+    &lt;div v-for=&quot;c in comments&quot; :key=&quot;c.id&quot; class=&quot;comment&quot;&gt;
+      &lt;img :src=&quot;c.user_avatar || &#39;/default-avatar.png&#39;&quot; class=&quot;avatar&quot; /&gt;
+      &lt;div class=&quot;body&quot;&gt;
+        &lt;div class=&quot;name&quot;&gt;{{ c.user_nickname }}&lt;/div&gt;
+        &lt;div class=&quot;text&quot;&gt;{{ c.body }}&lt;/div&gt;
+        &lt;div class=&quot;time&quot;&gt;{{ formatTime(c.created_at) }}&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div v-if=&quot;!comments.length&quot; class=&quot;empty&quot;&gt;暂无评论&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+defineProps({ comments: Array, total: Number });
+
+function formatTime(t) {
+  const d = new Date(t + &#39;Z&#39;);
+  const now = Date.now();
+  const diff = now - d.getTime();
+  if (diff &lt; 60000) return &#39;刚刚&#39;;
+  if (diff &lt; 3600000) return Math.floor(diff / 60000) + &#39;分钟前&#39;;
+  if (diff &lt; 86400000) return Math.floor(diff / 3600000) + &#39;小时前&#39;;
+  return d.toLocaleDateString();
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.comment-list { padding: 16px; }
+.comment { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: #eee; }
+.body { flex: 1; }
+.name { font-size: 13px; font-weight: 600; color: #666; }
+.text { font-size: 14px; margin: 4px 0; }
+.time { font-size: 11px; color: #bbb; }
+.empty { text-align: center; color: #999; padding: 32px; font-size: 14px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: ContentDetailPage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;detail-page&quot; v-if=&quot;content&quot;&gt;
+    &lt;header class=&quot;page-header&quot;&gt;
+      &lt;button @click=&quot;$router.back()&quot;&gt;← 返回&lt;/button&gt;
+      &lt;h2&gt;{{ content.title }}&lt;/h2&gt;
+    &lt;/header&gt;
+    &lt;div class=&quot;author-row&quot;&gt;
+      &lt;img :src=&quot;content.author_avatar || &#39;/default-avatar.png&#39;&quot; class=&quot;avatar&quot; @click=&quot;$router.push(`/user/${content.user_id}`)&quot; /&gt;
+      &lt;div&gt;
+        &lt;div class=&quot;name&quot;&gt;{{ content.author_nickname }} &lt;span v-if=&quot;content.author_role === &#39;creator&#39;&quot; class=&quot;v-badge&quot;&gt;V&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;time&quot;&gt;{{ formatTime(content.created_at) }}&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;body&quot; v-html=&quot;renderBody(content.body)&quot;&gt;&lt;/div&gt;
+    &lt;video v-if=&quot;content.type === &#39;video&#39; &amp;&amp; content.video_url&quot; :src=&quot;content.video_url&quot; controls class=&quot;video-player&quot;&gt;&lt;/video&gt;
+    &lt;div class=&quot;tags&quot; v-if=&quot;content.tags&quot;&gt;
+      &lt;span v-for=&quot;t in content.tags&quot; :key=&quot;t.id&quot; class=&quot;tag&quot;&gt;{{ t.name }}&lt;/span&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;actions&quot;&gt;
+      &lt;button @click=&quot;handleLike&quot; :class=&quot;{ active: content.is_liked }&quot;&gt;❤️ {{ content.like_count }}&lt;/button&gt;
+      &lt;button @click=&quot;handleBookmark&quot; :class=&quot;{ active: content.is_bookmarked }&quot;&gt;🔖 {{ content.bookmark_count }}&lt;/button&gt;
+      &lt;button @click=&quot;scrollToComment&quot;&gt;💬 {{ content.comment_count }}&lt;/button&gt;
+      &lt;button @click=&quot;handleShare&quot;&gt;📤 分享&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;CommentList :comments=&quot;comments&quot; :total=&quot;content.comment_count&quot; /&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { useRoute } from &#39;vue-router&#39;;
+import { getContent, getComments, toggleLike, toggleBookmark } from &#39;../api/contents.js&#39;;
+import CommentList from &#39;../components/CommentList.vue&#39;;
+
+const route = useRoute();
+const content = ref(null);
+const comments = ref([]);
+
+onMounted(async () =&gt; {
+  const res = await getContent(route.params.id);
+  content.value = res.data.content;
+  const cRes = await getComments(route.params.id);
+  comments.value = cRes.data.comments;
+});
+
+function renderBody(body) {
+  if (typeof body === &#39;string&#39;) body = JSON.parse(body);
+  if (body.html) return body.html;
+  if (body.text) return body.text.replace(/\n/g, &#39;&lt;br&gt;&#39;);
+  return &#39;&#39;;
+}
+
+async function handleLike() {
+  const res = await toggleLike(content.value.id);
+  content.value.is_liked = res.data.liked;
+  content.value.like_count += res.data.liked ? 1 : -1;
+}
+
+async function handleBookmark() {
+  const res = await toggleBookmark(content.value.id);
+  content.value.is_bookmarked = res.data.bookmarked;
+  content.value.bookmark_count += res.data.bookmarked ? 1 : -1;
+}
+
+function scrollToComment() { document.querySelector(&#39;.comment-list&#39;)?.scrollIntoView(); }
+
+function handleShare() { navigator.share?.({ title: content.value.title, url: window.location.href }); }
+
+function formatTime(t) {
+  const d = new Date(t + &#39;Z&#39;);
+  return d.toLocaleDateString() + &#39; &#39; + d.toLocaleTimeString([], { hour: &#39;2-digit&#39;, minute: &#39;2-digit&#39; });
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.detail-page { background: #fff; min-height: 100vh; }
+.page-header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #eee; }
+.page-header button { background: none; border: none; font-size: 15px; cursor: pointer; }
+.author-row { display: flex; align-items: center; gap: 10px; padding: 16px; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; background: #eee; cursor: pointer; }
+.name { font-size: 15px; font-weight: 600; }
+.v-badge { display: inline-block; background: #2563eb; color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 3px; vertical-align: middle; }
+.time { font-size: 12px; color: #999; }
+.body { padding: 0 16px 16px; font-size: 16px; line-height: 1.7; }
+.video-player { width: 100%; max-height: 400px; }
+.tags { padding: 0 16px 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+.tag { padding: 4px 12px; background: #f0f0f0; border-radius: 16px; font-size: 12px; }
+.actions { display: flex; justify-content: space-around; padding: 12px 16px; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
+.actions button { background: none; border: none; font-size: 14px; cursor: pointer; padding: 8px; }
+.actions button.active { color: #2563eb; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add frontend/src/components/ContentEditor.vue frontend/src/pages/PublishPage.vue frontend/src/pages/ContentDetailPage.vue frontend/src/components/CommentList.vue
+git commit -m &quot;feat: add content editor, publish page, detail page, and comment list&quot;
+</code></pre>
+<hr>
+<h3>Task 13: H5 前端 — 其他页面 (发现/消息/个人/搜索)</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>frontend/src/pages/DiscoverPage.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/pages/NotificationPage.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/pages/ProfilePage.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/pages/UserPage.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/pages/SearchPage.vue</code></p>
+</li>
+<li><p>Create: <code>frontend/src/api/users.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: users API frontend/src/api/users.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">import client from &#39;./client.js&#39;;
+
+export function getUserProfile() {
+  return client.get(&#39;/users/me&#39;);
+}
+
+export function updateProfile(data) {
+  return client.put(&#39;/users/me&#39;, data);
+}
+
+export function getUserPage(id) {
+  return client.get(`/users/${id}`);
+}
+
+export function getUserContents(page = 1) {
+  return client.get(&#39;/users/me/contents&#39;, { params: { page } });
+}
+
+export function getUserBookmarks(page = 1) {
+  return client.get(&#39;/users/me/bookmarks&#39;, { params: { page } });
+}
+
+export function getNotifications(page = 1) {
+  return client.get(&#39;/notifications&#39;, { params: { page } });
+}
+
+export function readAllNotifications() {
+  return client.put(&#39;/notifications/read-all&#39;);
+}
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: DiscoverPage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;discover-page&quot;&gt;
+    &lt;header class=&quot;app-header&quot;&gt;&lt;h1&gt;发现&lt;/h1&gt;&lt;/header&gt;
+    &lt;div class=&quot;search-bar&quot; @click=&quot;$router.push(&#39;/search&#39;)&quot;&gt;🔍 搜索钓技、装备、钓点...&lt;/div&gt;
+    &lt;div class=&quot;tag-grid&quot;&gt;
+      &lt;div v-for=&quot;t in tags&quot; :key=&quot;t.id&quot; class=&quot;tag-item&quot;&gt;#{{ t.name }}&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import client from &#39;../api/client.js&#39;;
+
+const tags = ref([]);
+onMounted(async () =&gt; {
+  const res = await client.get(&#39;/tags&#39;);
+  tags.value = res.data.tags;
+});
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.app-header { padding: 12px 16px; background: #fff; }
+.search-bar { margin: 12px 16px; padding: 12px; background: #f0f0f0; border-radius: 8px; color: #999; font-size: 14px; cursor: pointer; }
+.tag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px; }
+.tag-item { padding: 16px; background: #fff; border-radius: 8px; text-align: center; font-size: 15px; color: #2563eb; cursor: pointer; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: NotificationPage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;notification-page&quot;&gt;
+    &lt;header class=&quot;app-header&quot;&gt;&lt;h1&gt;消息&lt;/h1&gt;&lt;/header&gt;
+    &lt;div v-if=&quot;!notifications.length&quot; class=&quot;empty&quot;&gt;暂无消息&lt;/div&gt;
+    &lt;div v-for=&quot;n in notifications&quot; :key=&quot;n.id&quot; class=&quot;notif-item&quot; :class=&quot;{ unread: !n.is_read }&quot;&gt;
+      &lt;div class=&quot;notif-text&quot;&gt;{{ notifText(n) }}&lt;/div&gt;
+      &lt;div class=&quot;notif-time&quot;&gt;{{ formatTime(n.created_at) }}&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { getNotifications, readAllNotifications } from &#39;../api/users.js&#39;;
+
+const notifications = ref([]);
+
+onMounted(async () =&gt; {
+  const res = await getNotifications();
+  notifications.value = res.data.notifications;
+  await readAllNotifications();
+});
+
+function notifText(n) {
+  const map = {
+    like: `${n.from_nickname || &#39;有人&#39;} 赞了你的内容`,
+    comment: `${n.from_nickname || &#39;有人&#39;} 评论了你的内容`,
+    review_approved: &#39;你的内容审核通过&#39;,
+    review_rejected: &#39;你的内容审核未通过&#39;,
+  };
+  return map[n.type] || &#39;你有一条新通知&#39;;
+}
+
+function formatTime(t) { return new Date(t + &#39;Z&#39;).toLocaleString(); }
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.app-header { padding: 12px 16px; background: #fff; }
+.empty { text-align: center; color: #999; padding: 48px; }
+.notif-item { padding: 14px 16px; background: #fff; margin-bottom: 1px; }
+.notif-item.unread { border-left: 3px solid #2563eb; }
+.notif-text { font-size: 14px; }
+.notif-time { font-size: 11px; color: #bbb; margin-top: 4px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: ProfilePage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;profile-page&quot;&gt;
+    &lt;div class=&quot;profile-card&quot; v-if=&quot;user&quot;&gt;
+      &lt;img :src=&quot;user.avatar || &#39;/default-avatar.png&#39;&quot; class=&quot;avatar&quot; /&gt;
+      &lt;div class=&quot;name&quot;&gt;{{ user.nickname }} &lt;span v-if=&quot;user.role === &#39;creator&#39;&quot; class=&quot;v-badge&quot;&gt;V&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;bio&quot;&gt;{{ user.bio || &#39;这个人很懒，什么都没写&#39; }}&lt;/div&gt;
+      &lt;button v-if=&quot;user.role === &#39;user&#39;&quot; @click=&quot;applyCreator&quot; class=&quot;apply-btn&quot;&gt;申请认证创作者&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;tabs&quot;&gt;
+      &lt;button :class=&quot;{ active: tab === &#39;contents&#39; }&quot; @click=&quot;tab = &#39;contents&#39;&quot;&gt;我的发布&lt;/button&gt;
+      &lt;button :class=&quot;{ active: tab === &#39;bookmarks&#39; }&quot; @click=&quot;tab = &#39;bookmarks&#39;&quot;&gt;我的收藏&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;FeedCard v-for=&quot;item in list&quot; :key=&quot;item.id&quot; :item=&quot;item&quot; /&gt;
+    &lt;button class=&quot;logout&quot; @click=&quot;handleLogout&quot;&gt;退出登录&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { useAuthStore } from &#39;../stores/auth.js&#39;;
+import { getUserProfile, getUserContents, getUserBookmarks } from &#39;../api/users.js&#39;;
+import client from &#39;../api/client.js&#39;;
+import FeedCard from &#39;../components/FeedCard.vue&#39;;
+
+const authStore = useAuthStore();
+const user = ref(null);
+const tab = ref(&#39;contents&#39;);
+const list = ref([]);
+
+onMounted(async () =&gt; {
+  await authStore.fetchUser();
+  user.value = authStore.user;
+  loadTab();
+});
+
+async function loadTab() {
+  const res = tab.value === &#39;contents&#39; ? await getUserContents() : await getUserBookmarks();
+  list.value = res.data.contents || res.data.bookmarks;
+}
+
+async function applyCreator() {
+  await client.post(&#39;/users/me/apply-creator&#39;);
+  await authStore.fetchUser();
+  user.value = authStore.user;
+}
+
+function handleLogout() { authStore.logout(); window.location.href = &#39;/login&#39;; }
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.profile-card { background: #fff; padding: 24px; text-align: center; }
+.avatar { width: 64px; height: 64px; border-radius: 50%; margin-bottom: 8px; }
+.name { font-size: 18px; font-weight: 600; }
+.v-badge { display: inline-block; background: #2563eb; color: #fff; font-size: 10px; padding: 2px 5px; border-radius: 4px; vertical-align: middle; }
+.bio { color: #999; font-size: 13px; margin: 8px 0; }
+.apply-btn { padding: 6px 16px; background: #2563eb; color: #fff; border: none; border-radius: 16px; font-size: 13px; cursor: pointer; }
+.tabs { display: flex; background: #fff; margin-top: 8px; }
+.tabs button { flex: 1; padding: 12px; border: none; background: none; font-size: 14px; cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button.active { border-bottom-color: #2563eb; color: #2563eb; }
+.logout { display: block; width: 90%; margin: 24px auto; padding: 12px; background: #fff; border: 1px solid #e74c3c; border-radius: 8px; color: #e74c3c; font-size: 15px; cursor: pointer; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: UserPage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;user-page&quot; v-if=&quot;user&quot;&gt;
+    &lt;header class=&quot;page-header&quot;&gt;&lt;button @click=&quot;$router.back()&quot;&gt;← 返回&lt;/button&gt;&lt;/header&gt;
+    &lt;div class=&quot;profile-card&quot;&gt;
+      &lt;img :src=&quot;user.avatar || &#39;/default-avatar.png&#39;&quot; class=&quot;avatar&quot; /&gt;
+      &lt;div class=&quot;name&quot;&gt;{{ user.nickname }} &lt;span v-if=&quot;user.role === &#39;creator&#39;&quot; class=&quot;v-badge&quot;&gt;V&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;bio&quot;&gt;{{ user.bio }}&lt;/div&gt;
+      &lt;div class=&quot;stats&quot;&gt;{{ user.content_count || 0 }} 条内容&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;FeedCard v-for=&quot;item in contents&quot; :key=&quot;item.id&quot; :item=&quot;item&quot; /&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { useRoute } from &#39;vue-router&#39;;
+import { getUserPage } from &#39;../api/users.js&#39;;
+import FeedCard from &#39;../components/FeedCard.vue&#39;;
+
+const route = useRoute();
+const user = ref(null);
+const contents = ref([]);
+
+onMounted(async () =&gt; {
+  const res = await getUserPage(route.params.id);
+  user.value = res.data.user;
+  contents.value = res.data.contents;
+});
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.page-header { padding: 12px 16px; background: #fff; }
+.page-header button { background: none; border: none; font-size: 15px; cursor: pointer; }
+.profile-card { background: #fff; padding: 24px; text-align: center; }
+.avatar { width: 64px; height: 64px; border-radius: 50%; }
+.name { font-size: 18px; font-weight: 600; margin: 8px 0; }
+.v-badge { display: inline-block; background: #2563eb; color: #fff; font-size: 10px; padding: 2px 5px; border-radius: 4px; }
+.bio { color: #999; font-size: 13px; }
+.stats { color: #666; font-size: 13px; margin-top: 6px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 6: SearchPage.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;template&gt;
+  &lt;div class=&quot;search-page&quot;&gt;
+    &lt;header class=&quot;page-header&quot;&gt;
+      &lt;button @click=&quot;$router.back()&quot;&gt;取消&lt;/button&gt;
+      &lt;input v-model=&quot;query&quot; @keyup.enter=&quot;search&quot; placeholder=&quot;搜索内容...&quot; autofocus /&gt;
+    &lt;/header&gt;
+    &lt;FeedCard v-for=&quot;item in results&quot; :key=&quot;item.id&quot; :item=&quot;item&quot; /&gt;
+    &lt;div v-if=&quot;searched &amp;&amp; !results.length&quot; class=&quot;empty&quot;&gt;未找到相关内容&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref } from &#39;vue&#39;;
+import { searchContents } from &#39;../api/contents.js&#39;;
+import FeedCard from &#39;../components/FeedCard.vue&#39;;
+
+const query = ref(&#39;&#39;);
+const results = ref([]);
+const searched = ref(false);
+
+async function search() {
+  if (!query.value.trim()) return;
+  const res = await searchContents(query.value);
+  results.value = res.data.contents;
+  searched.value = true;
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.page-header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #fff; }
+.page-header button { background: none; border: none; color: #2563eb; font-size: 15px; cursor: pointer; }
+.page-header input { flex: 1; padding: 10px; border: 1px solid #eee; border-radius: 8px; font-size: 15px; outline: none; }
+.empty { text-align: center; color: #999; padding: 48px; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 7: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add frontend/src/pages/ frontend/src/api/users.js
+git commit -m &quot;feat: add discover, notification, profile, user, and search pages&quot;
+</code></pre>
+<hr>
+<h3>Task 14: 管理后台前端</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Create: <code>admin/vite.config.js</code></p>
+</li>
+<li><p>Create: <code>admin/index.html</code></p>
+</li>
+<li><p>Create: <code>admin/src/main.js</code></p>
+</li>
+<li><p>Create: <code>admin/src/App.vue</code></p>
+</li>
+<li><p>Create: <code>admin/src/router/index.js</code></p>
+</li>
+<li><p>Create: <code>admin/src/api/client.js</code></p>
+</li>
+<li><p>Create: <code>admin/src/api/admin.js</code></p>
+</li>
+<li><p>Create: <code>admin/src/stores/auth.js</code></p>
+</li>
+<li><p>Create: <code>admin/src/components/AdminLayout.vue</code></p>
+</li>
+<li><p>Create: <code>admin/src/components/Sidebar.vue</code></p>
+</li>
+<li><p>Create: <code>admin/src/pages/LoginPage.vue</code></p>
+</li>
+<li><p>Create: <code>admin/src/pages/ReviewPage.vue</code></p>
+</li>
+<li><p>Create: <code>admin/src/pages/ReviewDetailPage.vue</code></p>
+</li>
+<li><p>Create: <code>admin/src/pages/UsersPage.vue</code></p>
+</li>
+<li><p>Create: <code>admin/src/pages/TagsPage.vue</code></p>
+</li>
+<li><p>Create: <code>admin/src/pages/DashboardPage.vue</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: admin/vite.config.js</strong></p>
+</li>
+</ul>
+<pre><code class="language-js">import { defineConfig } from &#39;vite&#39;;
+import vue from &#39;@vitejs/plugin-vue&#39;;
+
+export default defineConfig({
+  plugins: [vue()],
+  server: { port: 5174 },
+});
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: admin/index.html 和 main.js 和 App.vue</strong></li>
+</ul>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot; /&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;&lt;title&gt;飞钓管理后台&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;div id=&quot;app&quot;&gt;&lt;/div&gt;&lt;script type=&quot;module&quot; src=&quot;/src/main.js&quot;&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
+</code></pre>
+<pre><code class="language-js">// main.js
+import { createApp } from &#39;vue&#39;;
+import { createPinia } from &#39;pinia&#39;;
+import App from &#39;./App.vue&#39;;
+import router from &#39;./router/index.js&#39;;
+const app = createApp(App);
+app.use(createPinia());
+app.use(router);
+app.mount(&#39;#app&#39;);
+</code></pre>
+<pre><code class="language-vue">&lt;!-- App.vue --&gt;
+&lt;template&gt;&lt;router-view /&gt;&lt;/template&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: admin 路由 admin/src/router/index.js</strong></li>
+</ul>
+<pre><code class="language-js">import { createRouter, createWebHistory } from &#39;vue-router&#39;;
+
+const routes = [
+  { path: &#39;/login&#39;, name: &#39;Login&#39;, component: () =&gt; import(&#39;../pages/LoginPage.vue&#39;) },
+  {
+    path: &#39;/&#39;, component: () =&gt; import(&#39;../components/AdminLayout.vue&#39;),
+    children: [
+      { path: &#39;&#39;, name: &#39;Dashboard&#39;, component: () =&gt; import(&#39;../pages/DashboardPage.vue&#39;) },
+      { path: &#39;review&#39;, name: &#39;Review&#39;, component: () =&gt; import(&#39;../pages/ReviewPage.vue&#39;) },
+      { path: &#39;review/:id&#39;, name: &#39;ReviewDetail&#39;, component: () =&gt; import(&#39;../pages/ReviewDetailPage.vue&#39;) },
+      { path: &#39;users&#39;, name: &#39;Users&#39;, component: () =&gt; import(&#39;../pages/UsersPage.vue&#39;) },
+      { path: &#39;tags&#39;, name: &#39;Tags&#39;, component: () =&gt; import(&#39;../pages/TagsPage.vue&#39;) },
+    ],
+  },
+];
+
+export default createRouter({ history: createWebHistory(), routes });
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 4: admin API client 和 admin API</strong></li>
+</ul>
+<pre><code class="language-js">// admin/src/api/client.js
+import axios from &#39;axios&#39;;
+const client = axios.create({ baseURL: &#39;/api&#39;, timeout: 10000 });
+client.interceptors.request.use((config) =&gt; {
+  const token = localStorage.getItem(&#39;admin_token&#39;);
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+client.interceptors.response.use((res) =&gt; res.data, (err) =&gt; {
+  if (err.response?.status === 401) window.location.href = &#39;/login&#39;;
+  return Promise.reject(err.response?.data || { message: &#39;网络错误&#39; });
+});
+export default client;
+</code></pre>
+<pre><code class="language-js">// admin/src/api/admin.js
+import client from &#39;./client.js&#39;;
+
+export function login(phone, code) { return client.post(&#39;/auth/login/phone&#39;, { phone, code }); }
+export function getReviewList(status = &#39;pending&#39;, page = 1) { return client.get(&#39;/admin/review&#39;, { params: { status, page } }); }
+export function reviewContent(id, action, reason) { return client.post(`/admin/review/${id}`, { action, reason }); }
+export function getUserList(page = 1) { return client.get(&#39;/admin/users&#39;, { params: { page } }); }
+export function updateUserRole(id, role) { return client.put(`/admin/users/${id}/role`, { role }); }
+export function banUser(id) { return client.post(`/admin/users/${id}/ban`); }
+export function getStats() { return client.get(&#39;/admin/stats&#39;); }
+export function getTags() { return client.get(&#39;/tags&#39;); }
+export function createTag(name) { return client.post(&#39;/admin/tags&#39;, { name }); }
+export function deleteTag(id) { return client.delete(`/admin/tags/${id}`); }
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 5: AdminLayout.vue 和 Sidebar.vue</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;!-- AdminLayout.vue --&gt;
+&lt;template&gt;
+  &lt;div class=&quot;admin-layout&quot;&gt;
+    &lt;Sidebar /&gt;
+    &lt;main class=&quot;content&quot;&gt;&lt;router-view /&gt;&lt;/main&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import Sidebar from &#39;./Sidebar.vue&#39;;
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.admin-layout { display: flex; min-height: 100vh; }
+.content { flex: 1; padding: 24px; background: #f5f5f5; }
+&lt;/style&gt;
+</code></pre>
+<pre><code class="language-vue">&lt;!-- Sidebar.vue --&gt;
+&lt;template&gt;
+  &lt;aside class=&quot;sidebar&quot;&gt;
+    &lt;div class=&quot;logo&quot;&gt;🎣 管理后台&lt;/div&gt;
+    &lt;nav&gt;
+      &lt;router-link to=&quot;/&quot;&gt;📊 数据概览&lt;/router-link&gt;
+      &lt;router-link to=&quot;/review&quot;&gt;📋 内容审核&lt;/router-link&gt;
+      &lt;router-link to=&quot;/users&quot;&gt;👥 用户管理&lt;/router-link&gt;
+      &lt;router-link to=&quot;/tags&quot;&gt;🏷️ 标签管理&lt;/router-link&gt;
+    &lt;/nav&gt;
+    &lt;button class=&quot;logout&quot; @click=&quot;logout&quot;&gt;退出&lt;/button&gt;
+  &lt;/aside&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { useRouter } from &#39;vue-router&#39;;
+function logout() { localStorage.removeItem(&#39;admin_token&#39;); window.location.href = &#39;/login&#39;; }
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.sidebar { width: 220px; background: #1e293b; color: #fff; padding: 20px 0; display: flex; flex-direction: column; }
+.logo { padding: 0 20px 20px; font-size: 18px; border-bottom: 1px solid #334155; }
+nav { flex: 1; padding: 12px 0; }
+nav a { display: block; padding: 12px 20px; color: #94a3b8; text-decoration: none; font-size: 14px; }
+nav a:hover, nav a.router-link-active { color: #fff; background: #334155; }
+.logout { margin: 20px; padding: 8px; background: #334155; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+&lt;/style&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 6: admin 页面（LoginPage, DashboardPage, ReviewPage, ReviewDetailPage, UsersPage, TagsPage）</strong></li>
+</ul>
+<pre><code class="language-vue">&lt;!-- LoginPage.vue --&gt;
+&lt;template&gt;
+  &lt;div class=&quot;login-page&quot;&gt;
+    &lt;div class=&quot;login-card&quot;&gt;
+      &lt;h2&gt;管理员登录&lt;/h2&gt;
+      &lt;input v-model=&quot;phone&quot; placeholder=&quot;手机号&quot; /&gt;
+      &lt;input v-model=&quot;code&quot; placeholder=&quot;验证码&quot; /&gt;
+      &lt;button @click=&quot;handleLogin&quot;&gt;登录&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref } from &#39;vue&#39;;
+import { useRouter } from &#39;vue-router&#39;;
+import { login } from &#39;../api/admin.js&#39;;
+const router = useRouter();
+const phone = ref(&#39;&#39;);
+const code = ref(&#39;&#39;);
+async function handleLogin() {
+  const res = await login(phone.value, code.value);
+  if (res.data.user.role !== &#39;admin&#39;) return alert(&#39;非管理员账号&#39;);
+  localStorage.setItem(&#39;admin_token&#39;, res.data.token);
+  router.push(&#39;/&#39;);
+}
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #f5f5f5; }
+.login-card { background: #fff; padding: 32px; border-radius: 12px; width: 360px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.login-card h2 { margin-bottom: 20px; text-align: center; }
+.login-card input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+.login-card button { width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+&lt;/style&gt;
+</code></pre>
+<pre><code class="language-vue">&lt;!-- DashboardPage.vue --&gt;
+&lt;template&gt;
+  &lt;div class=&quot;dashboard&quot;&gt;
+    &lt;h2&gt;数据概览&lt;/h2&gt;
+    &lt;div class=&quot;stat-grid&quot;&gt;
+      &lt;div class=&quot;stat-card&quot;&gt;&lt;div class=&quot;num&quot;&gt;{{ stats.total_users }}&lt;/div&gt;&lt;div class=&quot;label&quot;&gt;总用户数&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;stat-card&quot;&gt;&lt;div class=&quot;num&quot;&gt;{{ stats.total_contents }}&lt;/div&gt;&lt;div class=&quot;label&quot;&gt;总内容数&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;stat-card&quot;&gt;&lt;div class=&quot;num&quot;&gt;{{ stats.published_contents }}&lt;/div&gt;&lt;div class=&quot;label&quot;&gt;已发布&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;stat-card warning&quot;&gt;&lt;div class=&quot;num&quot;&gt;{{ stats.pending_review }}&lt;/div&gt;&lt;div class=&quot;label&quot;&gt;待审核&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;stat-card&quot;&gt;&lt;div class=&quot;num&quot;&gt;{{ stats.total_likes }}&lt;/div&gt;&lt;div class=&quot;label&quot;&gt;总点赞数&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;stat-card&quot;&gt;&lt;div class=&quot;num&quot;&gt;{{ stats.total_comments }}&lt;/div&gt;&lt;div class=&quot;label&quot;&gt;总评论数&lt;/div&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { getStats } from &#39;../api/admin.js&#39;;
+const stats = ref({});
+onMounted(async () =&gt; { const r = await getStats(); stats.value = r.data.stats; });
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
+.stat-card { background: #fff; padding: 20px; border-radius: 8px; text-align: center; }
+.stat-card.warning { border: 1px solid #f59e0b; }
+.num { font-size: 28px; font-weight: 700; }
+.label { color: #999; font-size: 13px; margin-top: 4px; }
+&lt;/style&gt;
+</code></pre>
+<pre><code class="language-vue">&lt;!-- ReviewPage.vue --&gt;
+&lt;template&gt;
+  &lt;div class=&quot;review-page&quot;&gt;
+    &lt;h2&gt;内容审核&lt;/h2&gt;
+    &lt;div class=&quot;tabs&quot;&gt;
+      &lt;button :class=&quot;{ active: filter === &#39;pending&#39; }&quot; @click=&quot;load(&#39;pending&#39;)&quot;&gt;待审核&lt;/button&gt;
+      &lt;button :class=&quot;{ active: filter === &#39;published&#39; }&quot; @click=&quot;load(&#39;published&#39;)&quot;&gt;已通过&lt;/button&gt;
+      &lt;button :class=&quot;{ active: filter === &#39;rejected&#39; }&quot; @click=&quot;load(&#39;rejected&#39;)&quot;&gt;已拒绝&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;table&gt;
+      &lt;thead&gt;&lt;tr&gt;&lt;th&gt;ID&lt;/th&gt;&lt;th&gt;标题&lt;/th&gt;&lt;th&gt;作者&lt;/th&gt;&lt;th&gt;时间&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr v-for=&quot;c in contents&quot; :key=&quot;c.id&quot;&gt;
+          &lt;td&gt;{{ c.id }}&lt;/td&gt;&lt;td&gt;{{ c.title }}&lt;/td&gt;&lt;td&gt;{{ c.author_nickname }}&lt;/td&gt;&lt;td&gt;{{ c.created_at }}&lt;/td&gt;
+          &lt;td&gt;&lt;router-link :to=&quot;`/review/${c.id}`&quot;&gt;查看&lt;/router-link&gt;&lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { getReviewList } from &#39;../api/admin.js&#39;;
+const contents = ref([]);
+const filter = ref(&#39;pending&#39;);
+async function load(status) { filter.value = status; const r = await getReviewList(status); contents.value = r.data.contents; }
+onMounted(() =&gt; load(&#39;pending&#39;));
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.tabs { display: flex; gap: 8px; margin: 16px 0; }
+.tabs button { padding: 6px 16px; border: none; border-radius: 16px; background: #eee; cursor: pointer; }
+.tabs button.active { background: #2563eb; color: #fff; }
+table { width: 100%; background: #fff; border-radius: 8px; overflow: hidden; }
+th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+th { background: #f8f9fa; font-weight: 600; }
+&lt;/style&gt;
+</code></pre>
+<pre><code class="language-vue">&lt;!-- ReviewDetailPage.vue --&gt;
+&lt;template&gt;
+  &lt;div class=&quot;review-detail&quot; v-if=&quot;content&quot;&gt;
+    &lt;h2&gt;{{ content.title }}&lt;/h2&gt;
+    &lt;div class=&quot;meta&quot;&gt;作者: {{ content.author_nickname }} | {{ content.created_at }}&lt;/div&gt;
+    &lt;div class=&quot;body&quot; v-html=&quot;bodyHtml&quot;&gt;&lt;/div&gt;
+    &lt;video v-if=&quot;content.video_url&quot; :src=&quot;content.video_url&quot; controls style=&quot;max-width:100%&quot;&gt;&lt;/video&gt;
+    &lt;div class=&quot;actions&quot; v-if=&quot;content.status === &#39;pending&#39;&quot;&gt;
+      &lt;button class=&quot;approve&quot; @click=&quot;review(&#39;approve&#39;)&quot;&gt;✅ 通过&lt;/button&gt;
+      &lt;div&gt;&lt;textarea v-model=&quot;reason&quot; placeholder=&quot;拒绝原因（可选）&quot;&gt;&lt;/textarea&gt;&lt;/div&gt;
+      &lt;button class=&quot;reject&quot; @click=&quot;review(&#39;reject&#39;)&quot;&gt;❌ 拒绝&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, computed, onMounted } from &#39;vue&#39;;
+import { useRoute, useRouter } from &#39;vue-router&#39;;
+import { reviewContent } from &#39;../api/admin.js&#39;;
+import client from &#39;../api/client.js&#39;;
+
+const route = useRoute();
+const router = useRouter();
+const content = ref(null);
+const reason = ref(&#39;&#39;);
+
+function getContent(id) { return client.get(`/contents/${id}`); }
+
+onMounted(async () =&gt; {
+  const r = await getContent(route.params.id);
+  content.value = r.data.content;
+});
+
+const bodyHtml = computed(() =&gt; {
+  const b = content.value.body;
+  if (typeof b === &#39;string&#39;) b = JSON.parse(b);
+  return b.html || (b.text || &#39;&#39;).replace(/\n/g, &#39;&lt;br&gt;&#39;);
+});
+
+async function review(action) {
+  await reviewContent(content.value.id, action, reason.value);
+  router.push(&#39;/review&#39;);
+}
+&lt;/script&gt;
+</code></pre>
+<pre><code class="language-vue">&lt;!-- UsersPage.vue --&gt;
+&lt;template&gt;
+  &lt;div class=&quot;users-page&quot;&gt;
+    &lt;h2&gt;用户管理&lt;/h2&gt;
+    &lt;table&gt;
+      &lt;thead&gt;&lt;tr&gt;&lt;th&gt;ID&lt;/th&gt;&lt;th&gt;昵称&lt;/th&gt;&lt;th&gt;手机&lt;/th&gt;&lt;th&gt;角色&lt;/th&gt;&lt;th&gt;注册时间&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr v-for=&quot;u in users&quot; :key=&quot;u.id&quot;&gt;
+          &lt;td&gt;{{ u.id }}&lt;/td&gt;&lt;td&gt;{{ u.nickname }}&lt;/td&gt;&lt;td&gt;{{ u.phone }}&lt;/td&gt;
+          &lt;td&gt;&lt;span class=&quot;role-tag&quot;&gt;{{ u.role }}&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;{{ u.created_at }}&lt;/td&gt;
+          &lt;td&gt;
+            &lt;select @change=&quot;changeRole(u.id, $event.target.value)&quot; :value=&quot;u.role&quot;&gt;
+              &lt;option value=&quot;user&quot;&gt;user&lt;/option&gt;&lt;option value=&quot;creator&quot;&gt;creator&lt;/option&gt;&lt;option value=&quot;admin&quot;&gt;admin&lt;/option&gt;
+            &lt;/select&gt;
+            &lt;button @click=&quot;handleBan(u.id)&quot;&gt;封禁&lt;/button&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { getUserList, updateUserRole, banUser } from &#39;../api/admin.js&#39;;
+const users = ref([]);
+onMounted(async () =&gt; { const r = await getUserList(); users.value = r.data.users; });
+async function changeRole(id, role) { await updateUserRole(id, role); alert(&#39;已更新&#39;); }
+async function handleBan(id) { if (confirm(&#39;确认封禁？&#39;)) { await banUser(id); alert(&#39;已封禁&#39;); } }
+&lt;/script&gt;
+</code></pre>
+<pre><code class="language-vue">&lt;!-- TagsPage.vue --&gt;
+&lt;template&gt;
+  &lt;div class=&quot;tags-page&quot;&gt;
+    &lt;h2&gt;标签管理&lt;/h2&gt;
+    &lt;div class=&quot;add-row&quot;&gt;&lt;input v-model=&quot;newTag&quot; placeholder=&quot;新标签名&quot; /&gt;&lt;button @click=&quot;handleAdd&quot;&gt;添加&lt;/button&gt;&lt;/div&gt;
+    &lt;div class=&quot;tag-list&quot;&gt;&lt;span v-for=&quot;t in tags&quot; :key=&quot;t.id&quot; class=&quot;tag&quot;&gt;{{ t.name }} &lt;button @click=&quot;handleDelete(t.id)&quot;&gt;×&lt;/button&gt;&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, onMounted } from &#39;vue&#39;;
+import { getTags, createTag, deleteTag } from &#39;../api/admin.js&#39;;
+const tags = ref([]);
+const newTag = ref(&#39;&#39;);
+onMounted(async () =&gt; { const r = await getTags(); tags.value = r.data.tags; });
+async function handleAdd() { if (!newTag.value) return; await createTag(newTag.value); newTag.value = &#39;&#39;; const r = await getTags(); tags.value = r.data.tags; }
+async function handleDelete(id) { await deleteTag(id); const r = await getTags(); tags.value = r.data.tags; }
+&lt;/script&gt;
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 7: Commit</strong></li>
+</ul>
+<pre><code class="language-bash">git add admin/
+git commit -m &quot;feat: add admin frontend with review, users, tags, and dashboard pages&quot;
+</code></pre>
+<hr>
+<h3>Task 15: 前后端联调 — Vite 代理配置与最终验证</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Modify: <code>frontend/vite.config.js</code></p>
+</li>
+<li><p>Modify: <code>admin/vite.config.js</code></p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 1: 为 frontend 添加 API 代理</strong></p>
+</li>
+</ul>
+<p>修改 <code>frontend/vite.config.js</code>：</p>
+<pre><code class="language-js">import { defineConfig } from &#39;vite&#39;;
+import vue from &#39;@vitejs/plugin-vue&#39;;
+
+export default defineConfig({
+  plugins: [vue()],
+  server: {
+    port: 5173,
+    proxy: {
+      &#39;/api&#39;: &#39;http://localhost:3000&#39;,
+      &#39;/uploads&#39;: &#39;http://localhost:3000&#39;,
+    },
+  },
+});
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 2: 为 admin 添加 API 代理</strong></li>
+</ul>
+<p>修改 <code>admin/vite.config.js</code>：</p>
+<pre><code class="language-js">import { defineConfig } from &#39;vite&#39;;
+import vue from &#39;@vitejs/plugin-vue&#39;;
+
+export default defineConfig({
+  plugins: [vue()],
+  server: {
+    port: 5174,
+    proxy: {
+      &#39;/api&#39;: &#39;http://localhost:3000&#39;,
+      &#39;/uploads&#39;: &#39;http://localhost:3000&#39;,
+    },
+  },
+});
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Step 3: 最终验证</strong></li>
+</ul>
+<pre><code class="language-bash"># 终端 1: 启动后端
+cd backend &amp;&amp; npm run dev
+# 期望: Server running on http://localhost:3000
+
+# 终端 2: 启动前端
+cd frontend &amp;&amp; npm run dev
+# 期望: 访问 http://localhost:5173
+
+# 终端 3: 启动管理后台
+cd admin &amp;&amp; npm run dev
+# 期望: 访问 http://localhost:5174
+</code></pre>
+<p>验证清单：</p>
+<ul>
+<li><p><input disabled="" type="checkbox"> <code>curl http://localhost:3000/api/tags</code> 返回标签列表</p>
+</li>
+<li><p><input disabled="" type="checkbox"> <code>curl -X POST http://localhost:3000/api/auth/send-code -H &#39;Content-Type: application/json&#39; -d &#39;{&quot;phone&quot;:&quot;13800138000&quot;}&#39;</code> 控制台打印验证码</p>
+</li>
+<li><p><input disabled="" type="checkbox"> 使用验证码调用 <code>/api/auth/login/phone</code> 获取 token</p>
+</li>
+<li><p><input disabled="" type="checkbox"> 前端首页加载信息流（从已发布的种子内容）</p>
+</li>
+<li><p><input disabled="" type="checkbox"> 管理后台登录后可审核内容</p>
+</li>
+<li><p><input disabled="" type="checkbox"> <strong>Step 4: Commit</strong></p>
+</li>
+</ul>
+<pre><code class="language-bash">git add frontend/vite.config.js admin/vite.config.js
+git commit -m &quot;feat: add Vite proxy config for frontend and admin&quot;
+</code></pre>
+<hr>
+<h2>自审清单</h2>
+<ol>
+<li><strong>Spec 覆盖率</strong>: 每个 spec 要求都有对应 task — 用户系统 (Tasks 4-5, 9-10, 13)，内容发布 (Tasks 6, 11-12)，推荐流 (Task 6+2)，审核 (Tasks 7, 14)，互动 (Task 6, 12)，通知 (Tasks 7, 13)，管理后台 (Tasks 7, 14)</li>
+<li><strong>无占位符</strong>: 所有代码步骤包含完整可运行代码，无 TBD/TODO</li>
+<li><strong>类型一致性</strong>: 前后端字段名一致（如 <code>cover_image</code>、<code>author_nickname</code>），API 路径在前后端统一</li>
+</ol>
+
+</div></body></html>

@@ -1,0 +1,88 @@
+<h2>模块一：用户系统 + 知识库 — 整体架构</h2>
+<p class="subtitle">H5 独立站 + 微信小程序同步，Vue 3 + Node.js + SQLite</p>
+
+<div class="section">
+  <h3>技术架构总览</h3>
+  <div class="mockup">
+    <div class="mockup-body">
+      <div style="display:flex;flex-direction:column;gap:16px;font-size:13px;line-height:1.6;">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div style="background:var(--accent-light);border:1px solid var(--accent-color);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-weight:700;margin-bottom:6px;">📱 H5 前端</div>
+            <div style="font-size:11px;color:var(--text-muted);">Vue 3 + Vite<br>响应式设计<br>微信 JSSDK</div>
+          </div>
+          <div style="background:var(--accent-light);border:1px solid var(--accent-color);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-weight:700;margin-bottom:6px;">📱 小程序端</div>
+            <div style="font-size:11px;color:var(--text-muted);">uni-app / Taro<br>与 H5 共享逻辑<br>原生体验</div>
+          </div>
+          <div style="background:var(--accent-light);border:1px solid var(--accent-color);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-weight:700;margin-bottom:6px;">🖥️ 管理后台</div>
+            <div style="font-size:11px;color:var(--text-muted);">Vue 3 独立应用<br>内容审核 · 用户管理<br>桌面端优先</div>
+          </div>
+        </div>
+
+        <div style="text-align:center;color:var(--text-muted);">↓ REST API (JSON) ↓</div>
+
+        <div style="background:var(--surface-hover);border-radius:10px;padding:14px;text-align:center;">
+          <div style="font-weight:700;">⚙️ Node.js + Express 后端</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Auth 服务 · 内容服务 · 用户服务 · 通知服务</div>
+        </div>
+
+        <div style="text-align:center;color:var(--text-muted);">↓</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="background:var(--surface-hover);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-weight:700;">🗄️ SQLite</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">用户 · 内容 · 互动</div>
+          </div>
+          <div style="background:var(--surface-hover);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-weight:700;">📦 文件存储</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">图片 · 视频 · 静态资源</div>
+          </div>
+        </div>
+
+        <div style="text-align:center;color:var(--text-muted);">↓</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="background:var(--surface-hover);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-weight:700;">🔐 微信开放平台</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">OAuth 登录<br>H5 + 小程序统一</div>
+          </div>
+          <div style="background:var(--surface-hover);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-weight:700;">📤 云存储/CDN</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">图片裁剪 · 视频转码<br>内容分发</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>核心决策</h3>
+  <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> H5 为主构建，用 <strong>uni-app</strong> 编译到微信小程序，维护一套代码</div>
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> 前端、后端、管理后台 <strong>三个独立应用</strong>，各司其职</div>
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> 微信 OAuth + 手机验证码双通道登录，JWT 令牌管理会话</div>
+    <div style="display:flex;align-items:flex-start;gap:8px;"><span style="color:var(--accent-color);font-weight:700;">▸</span> 图片视频上传到云存储（OSS/CDN），本地只存元数据</div>
+  </div>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="ok" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>架构方向没问题</h3>
+      <p>继续往下看数据模型和页面结构</p>
+    </div>
+  </div>
+  <div class="option" data-choice="tweak" onclick="toggleSelect(this)">
+    <div class="letter">△</div>
+    <div class="content">
+      <h3>需要调整</h3>
+      <p>有地方想改或补充</p>
+    </div>
+  </div>
+</div>
